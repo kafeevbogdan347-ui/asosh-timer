@@ -56,6 +56,25 @@ function versionPlugin(): Plugin {
   };
 }
 
+// site-config.json: адрес базы для сайта-визитки (asosh-timer-site), чтобы он узнавал флаг
+// «Сайт закрыт» без разбора собранного JS. Адрес базы и так открыт — он есть в приложении.
+function siteConfigPlugin(dbUrl: string): Plugin {
+  const source = () => JSON.stringify({ dbUrl });
+  return {
+    name: 'asosh-site-config',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (!req.url?.split('?')[0].endsWith('/site-config.json')) return next();
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(source());
+      });
+    },
+    generateBundle() {
+      if (dbUrl) this.emitFile({ type: 'asset', fileName: 'site-config.json', source: source() });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
@@ -71,7 +90,7 @@ export default defineConfig(({ mode }) => {
   return {
     // На GitHub Pages приложение открывается в подпапке /asosh-timer/
     base: env.BASE_PATH || '/',
-    plugins: [react(), tailwindcss(), presentationPlugin(), versionPlugin()],
+    plugins: [react(), tailwindcss(), presentationPlugin(), versionPlugin(), siteConfigPlugin((env.VITE_FIREBASE_DATABASE_URL || '').trim())],
     define: {
       __CLASS_CODE_HASHES__: JSON.stringify(classCodeHashes),
       __DEV_PASSWORD_HASH__: JSON.stringify(devPassword ? slowHash(devPassword) : ''),

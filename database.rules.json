@@ -699,16 +699,16 @@
           ".validate": "newData.val() === 'easy' || newData.val() === 'mid' || newData.val() === 'hard'"
         },
         "guest": {
-          ".write": "auth != null && !data.exists() && newData.val() === auth.uid && data.parent().child('host').exists() && data.parent().child('host').val() !== auth.uid && root.child('asosh_config').child('lockdown').val() !== true",
+          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && data.parent().child('host').exists() && data.parent().child('host').val() !== auth.uid) || (data.val() === auth.uid && !newData.exists())) && root.child('asosh_config').child('lockdown').val() !== true",
           ".validate": "newData.isString()"
         },
         "start": {
-          ".write": "auth != null && data.parent().child('host').val() === auth.uid && data.parent().child('guest').exists()",
+          ".write": "auth != null && ((data.parent().child('host').val() === auth.uid && data.parent().child('guest').exists()) || (data.exists() && !newData.exists() && data.parent().child('guest').val() === auth.uid))",
           ".validate": "newData.isNumber() && newData.val() === now"
         },
         "players": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && (data.parent().parent().child('host').val() === $uid || newData.parent().parent().child('guest').val() === $uid) && root.child('asosh_config').child('lockdown').val() !== true",
+            ".write": "auth != null && auth.uid === $uid && (data.parent().parent().child('host').val() === $uid || data.parent().parent().child('guest').val() === $uid || (!data.exists() && newData.parent().parent().child('guest').val() === $uid)) && root.child('asosh_config').child('lockdown').val() !== true",
             ".validate": "newData.hasChildren(['name', 'score'])",
             "name": {
               ".validate": "newData.isString() && newData.val().length <= 30"
