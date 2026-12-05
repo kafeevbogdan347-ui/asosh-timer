@@ -179,6 +179,7 @@ export function resetFailedClassCodeAttempts(): void {
 const isCacheKey = (key: string) =>
   key === 'asosh_assistant_history' ||
   key === 'asosh_board_cache' ||
+  key === 'asosh_changes_cache' ||
   key.startsWith('asosh_chat_cache_') ||
   key.startsWith('asosh_grades_cache_') ||
   key.startsWith('asosh_asosh_class_');

@@ -1,6 +1,6 @@
 // Расписание на конкретный день для любого класса — для режимов родителя и учителя,
 // где класс не совпадает с выбранным в приложении (или классов несколько).
-import { B1, B2, B2F, DAYS } from '../data/constants';
+import { B1, B2, B2F, DAYS, isHolidayDay, isVacationDay } from '../data/constants';
 import { getLessonsForDate, SECOND_SHIFT_CLASSES } from '../data/schoolSchedule';
 import type { ChangesMap } from './changesFormat';
 import type { ClassReplacement } from '../services/classShared';
@@ -17,6 +17,12 @@ const SHORT: Record<string, string> = { 'Понедельник': 'Пн', 'Вт�
 export const shortDay = (d: string) => SHORT[d] || d.slice(0, 2);
 
 export const dayNameOf = (d: Date) => DAYS[(d.getDay() + 6) % 7];
+
+// Каникулы или праздник: уроков нет, хотя по дню недели расписание есть
+export const isDayOffDate = (d: Date) => {
+  const key = toDateKey(d);
+  return isVacationDay(key) || isHolidayDay(key);
+};
 
 // Ближайшая дата этого дня недели: сегодня или вперёд (прошедшие дни — уже следующая неделя)
 export function upcomingDate(dayName: string, now: Date): Date {
@@ -59,14 +65,22 @@ export interface TeacherLesson {
 }
 
 // День учителя: уроки его предметов в его классах, по времени
-export function teacherDay(classes: string[], subjects: string[], date: Date, changes?: ChangesMap): TeacherLesson[] {
+// replacementsByClass — замены уроков по каждому классу, чтобы у учителя они тоже были видны
+export function teacherDay(
+  classes: string[],
+  subjects: string[],
+  date: Date,
+  changes?: ChangesMap,
+  replacementsByClass?: Record<string, ClassReplacement[]>
+): TeacherLesson[] {
+  if (isDayOffDate(date)) return [];
   const dayName = dayNameOf(date);
   const subs = new Set(subjects);
   const out: TeacherLesson[] = [];
   classes.forEach((cls) => {
     const shift = shiftOfClass(cls);
     const bells = bellsFor(shift, dayName);
-    classDay(cls, date, changes).forEach(([sub, room], i) => {
+    classDay(cls, date, changes, replacementsByClass?.[cls] || []).forEach(([sub, room], i) => {
       if (!isRealLesson([sub, room]) || !bells[i] || !subs.has(cleanSub(sub))) return;
       out.push({ cls, sub: cleanSub(sub), room, num: lessonNo(shift, i), start: bells[i][0], end: bells[i][1], replaced: sub.startsWith('🔄') });
     });
