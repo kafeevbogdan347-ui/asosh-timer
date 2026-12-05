@@ -2536,5 +2536,17 @@
 "школьный помощник · осталось {} из {}": "məktəb köməkçisi · {} / {} qaldı",
 "шт.": "ədəd",
 "января": "yanvar",
-"№ 342, 345 (а, б), подготовиться к К/Р": "№ 342, 345 (a, b), N/İ-yə hazırlaşmaq"
+"№ 342, 345 (а, б), подготовиться к К/Р": "№ 342, 345 (a, b), N/İ-yə hazırlaşmaq",
+"5 декабря 2026": "5 dekabr 2026",
+"Время школы на любом телефоне": "İstənilən telefonda məktəb vaxtı",
+"Таймер, экран звонков, напоминания и виджет идут по часам Аргаяша, даже если на телефоне стоит другой часовой пояс — например, у родителя в другом городе.": "Taymer, zənglər ekranı, xatırlatmalar və vidjet Arqayaş vaxtı ilə işləyir, hətta telefonda başqa saat qurşağı olsa belə — məsələn, başqa şəhərdəki valideyndə.",
+"Звонки — с той же минутой запаса": "Zənglər — eyni bir dəqiqəlik ehtiyatla",
+"Экран «Звонки» теперь тоже идёт на минуту вперёд, как главный таймер: цифры везде совпадают.": "«Zənglər» ekranı da indi əsas taymer kimi bir dəqiqə qabağa gedir: rəqəmlər hər yerdə üst-üstə düşür.",
+"Перенесённые выходные 2027 года": "2027-ci ilin köçürülmüş istirahət günləri",
+"22 февраля, 3 мая и 10 мая — выходные: уроков нет, таймер не ждёт звонков, дни отмечены в календаре.": "22 fevral, 3 may və 10 may — istirahət günləridir: dərs yoxdur, taymer zəng gözləmir, günlər təqvimdə qeyd olunub.",
+"Выход из онлайн-дуэли, замены уроков в расписании учителя, уведомления не мешают Помодоро, кэш изменений расписания и вложенные корни в калькуляторе.": "Onlayn dueldən çıxış, müəllim cədvəlində dərs əvəzləmələri, bildirişlər Pomodoroya mane olmur, cədvəl dəyişikliklərinin keşi və kalkulyatorda iç-içə köklər.",
+"АСОШ Таймер появился в поиске!": "ASOŞ Taymer axtarışda göründü!",
+"Теперь сайт приложения можно найти в Google и Яндексе — просто напиши «АСОШ Таймер». Расскажи друзьям про АСОШ Таймер — пусть тоже скачают!": "İndi tətbiqin saytını Google və Yandexdə tapmaq olar — sadəcə «АСОШ Таймер» yaz. Dostlarına ASOŞ Taymer haqqında danış — qoy onlar da yükləsinlər!",
+"Режим родителя и учителя: без старых данных": "Valideyn və müəllim rejimi: köhnə məlumatsız",
+"Если ребёнок перешёл в другой класс, родитель сразу видит новое расписание и оценки. На каникулах и в праздники таймер ребёнка и расписание учителя не ждут звонков.": "Uşaq başqa sinfə keçibsə, valideyn yeni cədvəli və qiymətləri dərhal görür. Tətildə və bayramlarda uşağın taymeri və müəllimin cədvəli zəng gözləmir."
 }

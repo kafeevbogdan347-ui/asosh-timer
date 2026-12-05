@@ -2536,5 +2536,17 @@
 "школьный помощник · осталось {} из {}": "maktab yordamchisi · {} / {} qoldi",
 "шт.": "ta",
 "января": "yanvar",
-"№ 342, 345 (а, б), подготовиться к К/Р": "№ 342, 345 (a, b), N/I ga tayyorlanish"
+"№ 342, 345 (а, б), подготовиться к К/Р": "№ 342, 345 (a, b), N/I ga tayyorlanish",
+"5 декабря 2026": "2026-yil 5-dekabr",
+"Время школы на любом телефоне": "Har qanday telefonda maktab vaqti",
+"Таймер, экран звонков, напоминания и виджет идут по часам Аргаяша, даже если на телефоне стоит другой часовой пояс — например, у родителя в другом городе.": "Taymer, qo‘ng‘iroqlar ekrani, eslatmalar va vidjet Argayash vaqti bo‘yicha ishlaydi, hatto telefonda boshqa vaqt mintaqasi tursa ham — masalan, boshqa shahardagi ota-onada.",
+"Звонки — с той же минутой запаса": "Qo‘ng‘iroqlar — o‘sha bir daqiqalik zaxira bilan",
+"Экран «Звонки» теперь тоже идёт на минуту вперёд, как главный таймер: цифры везде совпадают.": "«Qo‘ng‘iroqlar» ekrani ham endi asosiy taymer kabi bir daqiqa oldinda yuradi: raqamlar hamma joyda mos keladi.",
+"Перенесённые выходные 2027 года": "2027-yilning ko‘chirilgan dam olish kunlari",
+"22 февраля, 3 мая и 10 мая — выходные: уроков нет, таймер не ждёт звонков, дни отмечены в календаре.": "22-fevral, 3-may va 10-may — dam olish kunlari: dars yo‘q, taymer qo‘ng‘iroq kutmaydi, kunlar kalendarda belgilangan.",
+"Выход из онлайн-дуэли, замены уроков в расписании учителя, уведомления не мешают Помодоро, кэш изменений расписания и вложенные корни в калькуляторе.": "Onlayn-dueldan chiqish, o‘qituvchi jadvalidagi dars almashtirishlari, bildirishnomalar Pomodoroga xalaqit bermaydi, jadval o‘zgarishlari keshi va kalkulyatordagi ichma-ich ildizlar.",
+"АСОШ Таймер появился в поиске!": "ASOSH Taymer qidiruvda paydo bo‘ldi!",
+"Теперь сайт приложения можно найти в Google и Яндексе — просто напиши «АСОШ Таймер». Расскажи друзьям про АСОШ Таймер — пусть тоже скачают!": "Endi ilova saytini Google va Yandexda topish mumkin — shunchaki «АСОШ Таймер» deb yoz. Do‘stlaringga ASOSH Taymer haqida aytib ber — ular ham yuklab olishsin!",
+"Режим родителя и учителя: без старых данных": "Ota-ona va o‘qituvchi rejimi: eski ma’lumotlarsiz",
+"Если ребёнок перешёл в другой класс, родитель сразу видит новое расписание и оценки. На каникулах и в праздники таймер ребёнка и расписание учителя не ждут звонков.": "Agar bola boshqa sinfga o‘tsa, ota-ona yangi jadval va baholarni darhol ko‘radi. Ta’til va bayramlarda bolaning taymeri va o‘qituvchi jadvali qo‘ng‘iroq kutmaydi."
 }
