@@ -71,6 +71,7 @@ import { MapScreen } from './screens/MapScreen';
 import { AssistantScreen } from './screens/AssistantScreen';
 import { WhatsNewModal } from './components/WhatsNewModal';
 import { computeLessonStatus, firstLessonStart, toSec, roomLabel, lessonNo, LessonStatus } from './utils/lessonStatus';
+import { schoolNow, schoolWallToDate } from './utils/schoolTime';
 import { t, LANGS } from './i18n';
 import { AddUpdateScreen } from './screens/AddUpdateScreen';
 import { GamesScreen } from './screens/GamesScreen';
@@ -128,7 +129,7 @@ import {
   classWriteErrorText,
   ClassWriteResult,
 } from './services/classShared';
-import { subscribeScheduleChanges, ChangesMap } from './services/scheduleChanges';
+import { subscribeScheduleChanges, ChangesMap, MAX_CHANGE_LESSONS } from './services/scheduleChanges';
 import { isNativeApp, showSystemNotification, scheduleNativeReminders, cancelNativeReminders, notifyNow, requestNotificationPermission } from './services/bellNotifications';
 
 export default function App() {
@@ -438,7 +439,7 @@ export default function App() {
 
   // Auto-determination of current day of week (Monday..Sunday)
   const getTodayDayName = () => {
-    const d = new Date();
+    const d = schoolNow();
     const idx = (d.getDay() + 6) % 7;
     return DAYS[idx];
   };
@@ -832,14 +833,15 @@ export default function App() {
   };
 
   // 2. Real-time timer and clock calculation
-  const [currentTime, setCurrentTime] = useState(new Date());
+  // Часы школы (Екатеринбург), а не пояс телефона — см. utils/schoolTime.ts
+  const [currentTime, setCurrentTime] = useState(() => schoolNow());
   const warned2minRef = useRef('');
   const warned5minRef = useRef('');
   const eveningBackpackRemindedRef = useRef(false);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentTime(new Date());
+      setCurrentTime(schoolNow());
     }, 1000);
     return () => clearInterval(interval);
   }, []);
@@ -931,7 +933,7 @@ export default function App() {
     }
     // Первый запуск: всё, что уже было, считаем известным
     if (known) {
-      const today = toDateKey(new Date());
+      const today = toDateKey(schoolNow());
       const fresh = classReplacements.filter((r) => !known!.includes(r.id) && r.date >= today && r.uid !== myUid() && Date.now() - r.created_at < 2 * 24 * 3600 * 1000);
       fresh.slice(0, 3).forEach((r) => {
         const when = r.date === today ? 'Сегодня' : r.date.split('-').reverse().slice(0, 2).join('.');
@@ -1189,7 +1191,7 @@ export default function App() {
         const num = shift === '2' ? shown + 1 : shown;
         const sub = str(a.subject, 60);
         const room = str(a.room, 20);
-        if (!day || !(num >= 1 && num <= 8) || !sub) return say(false, 'Не понял день, номер урока или предмет');
+        if (!day || !(num >= 1 && num <= MAX_CHANGE_LESSONS) || !sub) return say(false, 'Не понял день, номер урока или предмет');
         if (!cls) return say(false, 'Сначала выбери класс');
         if (a.scope === 'class') {
           if (!canShareToClass) return say(false, 'Замены для класса могут публиковать только учителя и ученики с аккаунтом этого класса');
@@ -1561,7 +1563,7 @@ export default function App() {
     const list: { at: Date; title: string; body: string }[] = [];
     if (hwTomorrow.length) {
       const [h, m] = hwReminderTime.split(':').map(Number);
-      const at = new Date(activeTime.getFullYear(), activeTime.getMonth(), activeTime.getDate(), h || 19, m || 0);
+      const at = schoolWallToDate(new Date(activeTime.getFullYear(), activeTime.getMonth(), activeTime.getDate(), h || 19, m || 0));
       list.push({ at, ...reminderText(hwTomorrow) });
     }
     if (!cls || isTeacher) return list;
@@ -1574,7 +1576,7 @@ export default function App() {
       const bells = getDayBells(dayName);
       const at = (hm: string, shiftMin = 0) => {
         const [h, m] = hm.split(':').map(Number);
-        return new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, m + shiftMin, -BELL_SHIFT_SEC);
+        return schoolWallToDate(new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, m + shiftMin, -BELL_SHIFT_SEC));
       };
       const day = getLessonsForDay(dayName)
         .map(([sub, room], i) => ({ sub: sub.replace('🔄 ', ''), room, i }))
@@ -2198,7 +2200,7 @@ export default function App() {
   // Full Backup Export
   const handleExportData = () => {
     const data = {
-      version: '10.6',
+      version: APP_VERSION,
       cls,
       shift,
       subgroup: subGroup,
