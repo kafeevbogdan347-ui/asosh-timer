@@ -1,5 +1,5 @@
 // Версия приложения: одна на всё приложение
-export const APP_VERSION = 'v17.6';
+export const APP_VERSION = 'v17.7';
 
 import { FormulaCard, ChemicalElement, ThemeType } from '../types';
 
@@ -1138,4 +1138,15 @@ export const HOLIDAYS: { md: string; title: string }[] = [
 
 // Каникулы: дата (YYYY-MM-DD) не попадает ни в одну четверть
 export const isVacationDay = (dateKey: string) => !SCHOOL_QUARTERS.some((q) => dateKey >= q.start && dateKey <= q.end);
-export const isHolidayDay = (dateKey: string) => HOLIDAYS.some((h) => h.md === dateKey.slice(5));
+// Перенесённые выходные (пятидневка). Постановление Правительства РФ от 17.09.2026 № 1187
+// и ст. 112 ТК РФ: праздник в выходной переносится на следующий рабочий день.
+// Каждый учебный год проверять по производственному календарю и приказу школы.
+export const EXTRA_DAYS_OFF: { date: string; title: string }[] = [
+  { date: '2027-02-22', title: 'Перенос выходного (с 20 февраля)' },
+  { date: '2027-05-03', title: 'Выходной за 1 мая' },
+  { date: '2027-05-10', title: 'Выходной за 9 мая' },
+  { date: '2027-11-05', title: 'Перенос выходного (со 2 января)' },
+];
+
+export const isHolidayDay = (dateKey: string) =>
+  HOLIDAYS.some((h) => h.md === dateKey.slice(5)) || EXTRA_DAYS_OFF.some((d) => d.date === dateKey);
