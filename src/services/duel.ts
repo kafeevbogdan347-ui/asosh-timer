@@ -125,5 +125,16 @@ export async function reportDuel(code: string, p: DuelPlayer) {
 
 export async function leaveDuel(code: string, room: DuelRoom | null) {
   const r = roomRef(code);
-  if (r && room && room.host === myUid()) await remove(r).catch(() => {});
+  if (!r || !room) return;
+  const uid = myUid();
+  if (room.host === uid) {
+    await remove(r).catch(() => {});
+    return;
+  }
+  // Гость ушёл: освобождаем место и сбрасываем старт, иначе комната 30 минут считается полной
+  if (room.guest === uid) {
+    const changes: Record<string, unknown> = { guest: null, [`players/${uid}`]: null };
+    if (room.start) changes.start = null;
+    await update(r, changes).catch(() => {});
+  }
 }

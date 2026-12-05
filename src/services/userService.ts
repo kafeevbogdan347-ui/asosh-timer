@@ -127,7 +127,15 @@ export function getAllSearchableStudents(myProfile: UserProfile): UserProfile[] 
     // Ensure my profile is included and up-to-date
     const filtered = list.filter((u) => u.id !== myProfile.id);
     filtered.unshift(myProfile);
-    localStorage.setItem(ALL_USERS_REGISTRY_KEY, JSON.stringify(filtered));
+    // Не пишем в localStorage на каждый рендер — только если список реально изменился
+    const next = JSON.stringify(filtered);
+    if (next !== raw) {
+      try {
+        localStorage.setItem(ALL_USERS_REGISTRY_KEY, next);
+      } catch {
+        // нет места
+      }
+    }
     return filtered;
   } catch {
     return [myProfile];

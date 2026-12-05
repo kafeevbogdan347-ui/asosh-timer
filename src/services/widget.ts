@@ -3,6 +3,7 @@
 
 import { registerPlugin } from '@capacitor/core';
 import { isNativeApp } from './bellNotifications';
+import { schoolWallToDate } from '../utils/schoolTime';
 
 export interface WidgetLesson {
   start: number; // мс
@@ -32,8 +33,8 @@ export async function updateWidget(lessons: WidgetLesson[], cls: string): Promis
   }
 }
 
-// «08:30» + дата → мс
+// «08:30» по часам школы + дата → настоящий момент в мс (виджет считает по настоящим часам телефона)
 export function atTime(date: Date, hm: string): number {
   const [h, m] = hm.split(':').map(Number);
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), h || 0, m || 0).getTime();
+  return schoolWallToDate(new Date(date.getFullYear(), date.getMonth(), date.getDate(), h || 0, m || 0)).getTime();
 }

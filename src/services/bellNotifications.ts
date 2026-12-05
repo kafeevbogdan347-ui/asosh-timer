@@ -46,13 +46,13 @@ export async function showSystemNotification(title: string, body: string) {
 
 // Уведомление «сейчас» о событии (новая оценка, объявление): в APK — системное уведомление,
 // в браузере — только когда приложение свёрнуто (на открытом экране хватает тоста)
-let instantId = 7900;
+let instantId = 7700;
 export async function notifyNow(title: string, body: string, tag = 'asosh-event') {
   if (isNativeApp()) {
     try {
       const { LocalNotifications } = await import('@capacitor/local-notifications');
       await ensureChannel();
-      instantId = instantId >= 7999 ? 7900 : instantId + 1;
+      instantId = instantId >= 7799 ? 7700 : instantId + 1;
       await LocalNotifications.schedule({ notifications: [{ id: instantId, title, body, channelId: CHANNEL_ID, schedule: { at: new Date(Date.now() + 1000), allowWhileIdle: true } }] });
     } catch {
       // нет разрешения на уведомления

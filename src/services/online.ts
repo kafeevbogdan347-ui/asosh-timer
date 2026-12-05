@@ -165,8 +165,12 @@ export function startPresence(cls: string): () => void {
     if (visible) {
       const add = Math.min((now - lastTick) / 1000, HEARTBEAT_SEC * 1.5);
       w.sec += add;
-      const pending = loadPending();
-      savePending({ week: pending.week, sec: pending.sec + add });
+      // В зачёт рейтинга время идёт только с согласия: иначе после включения
+      // в базу уехало бы всё, что накопилось при выключенном рейтинге
+      if (isOptedIn()) {
+        const pending = loadPending();
+        savePending({ week: pending.week, sec: pending.sec + add });
+      }
     }
     lastTick = now;
     saveWeek(w);

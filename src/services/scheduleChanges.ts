@@ -43,8 +43,9 @@ export function subscribeScheduleChanges(dates: string[], onUpdate: (map: Change
         if (map[d]) all[d] = map[d];
         else delete all[d];
       });
-      // Старше двух недель не храним
-      const old = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+      // Старше двух недель не храним (локальная дата, а не UTC — иначе в Екатеринбурге граница сдвигается)
+      const cutoff = new Date(Date.now() - 14 * 24 * 3600 * 1000);
+      const old = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
       Object.keys(all).forEach((d) => d < old && delete all[d]);
       localStorage.setItem(CACHE_KEY, JSON.stringify(all));
     } catch {

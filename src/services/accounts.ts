@@ -327,6 +327,25 @@ export function subscribeMyChildren(puid: string, cb: (children: ChildLink[]) =>
   );
 }
 
+// Сверяем имя и класс детей с их аккаунтами: ребёнок мог перейти в другой класс.
+// Пишем только если что-то поменялось (иначе подписка на список детей крутилась бы по кругу).
+// Если доступ к ребёнку уже закрыт, читать его нельзя — оставляем как есть.
+export async function refreshChildLinks(puid: string, children: ChildLink[]): Promise<void> {
+  const ctx = authOrNull();
+  if (!ctx) return;
+  await Promise.all(
+    children.map(async (c) => {
+      try {
+        const v = (await get(ref(ctx.db, `asosh_users/${c.sid}`))).val() as { name?: string; cls?: string } | null;
+        if (!v?.name || !v?.cls || (v.name === c.name && v.cls === c.cls)) return;
+        await update(ref(ctx.db), { [`asosh_parent_links/${puid}/${c.sid}`]: { name: v.name, cls: v.cls, t: Date.now() } });
+      } catch {
+        // нет доступа или нет сети
+      }
+    })
+  );
+}
+
 export async function removeChild(puid: string, sid: string): Promise<boolean> {
   const ctx = authOrNull();
   if (!ctx) return false;
@@ -523,6 +542,8 @@ export async function removeParent(sid: string, puid: string): Promise<boolean> 
     const nextCode = newParentCode();
     const changes: Record<string, unknown> = {
       [`asosh_family/${sid}/${puid}`]: null,
+      // Убираем ребёнка и из списка родителя, иначе он продолжает видеть имя и класс
+      [`asosh_parent_links/${puid}/${sid}`]: null,
       [`asosh_parent_codes/${await parentCodeHash(nextCode)}`]: { student: sid, t: Date.now() },
       [`asosh_private/${sid}`]: { pcode: nextCode },
     };
