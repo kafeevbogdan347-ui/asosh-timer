@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CLASS_LIST } from '../data/classCodes';
 import { ALL_SUBJECTS, roomFloor } from '../data/schoolSchedule';
 import { DAYS } from '../data/constants';
+import { schoolNow } from '../utils/schoolTime';
 import type { ChangesMap } from '../services/scheduleChanges';
+import { ClassReplacement, subscribeClassReplacements } from '../services/classShared';
 import { shortDay, teacherDay, upcomingDate } from '../utils/daySchedule';
 import { roomLabel } from '../utils/lessonStatus';
 import { LiveLessonCard } from './LiveLessonCard';
@@ -37,9 +39,20 @@ interface TeacherScheduleProps {
 export const TeacherSchedule: React.FC<TeacherScheduleProps> = ({ defaultSubjects = [], changes, onOpenBells }) => {
   const [plan, setPlan] = useState<Plan>(() => loadPlan(defaultSubjects));
   const [setup, setSetup] = useState(() => loadPlan(defaultSubjects).classes.length === 0);
-  const today = new Date();
+  const [replByClass, setReplByClass] = useState<Record<string, ClassReplacement[]>>({});
+  const today = schoolNow();
   const todayName = DAYS[(today.getDay() + 6) % 7];
   const [day, setDay] = useState<string>(todayName === 'Воскресенье' ? 'Понедельник' : todayName);
+
+  // Замены уроков по каждому классу из «Моего расписания» — подписка живёт вместе с экраном
+  const classesKey = plan.classes.join('|');
+  useEffect(() => {
+    const unsubs = plan.classes.map((cls) =>
+      subscribeClassReplacements(cls, (items) => setReplByClass((prev) => ({ ...prev, [cls]: items })))
+    );
+    return () => unsubs.forEach((u) => u());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [classesKey]);
 
   const save = (next: Plan) => {
     setPlan(next);
@@ -52,8 +65,8 @@ export const TeacherSchedule: React.FC<TeacherScheduleProps> = ({ defaultSubject
   const toggle = (key: 'classes' | 'subjects', v: string) =>
     save({ ...plan, [key]: plan[key].includes(v) ? plan[key].filter((x) => x !== v) : [...plan[key], v] });
 
-  const todayLessons = teacherDay(plan.classes, plan.subjects, today, changes);
-  const dayLessons = teacherDay(plan.classes, plan.subjects, upcomingDate(day, today), changes);
+  const todayLessons = teacherDay(plan.classes, plan.subjects, today, changes, replByClass);
+  const dayLessons = teacherDay(plan.classes, plan.subjects, upcomingDate(day, today), changes, replByClass);
   const ready = plan.classes.length > 0 && plan.subjects.length > 0;
 
   return (

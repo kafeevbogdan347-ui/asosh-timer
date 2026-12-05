@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { Account, BannedEntry, RosterEntry, confirmStudent, removeFromRoster, subscribeRoster, subscribeRosterBans, unbanStudent } from '../services/accounts';
 import { Grade, MARKS, Mark, average, deleteGrade, markColor, saveGrade, subscribeClassJournal } from '../services/journal';
 import { toDateKey } from '../services/classShared';
+import { schoolNow } from '../utils/schoolTime';
 import { ALL_SUBJECTS, hasOfficialSchedule } from '../data/schoolSchedule';
 import { CLASS_LIST } from '../data/classCodes';
 
@@ -22,7 +23,7 @@ export const TeacherJournal: React.FC<Props> = ({ account, defaultCls, onShowToa
   const [sub, setSub] = useState(subjects[0]);
   const [roster, setRoster] = useState<RosterEntry[]>([]);
   const [grades, setGrades] = useState<Grade[]>([]);
-  const today = toDateKey(new Date());
+  const today = toDateKey(schoolNow());
   const [extraDate, setExtraDate] = useState(today);
   const [edit, setEdit] = useState<{ sid: string; name: string; date: string; grade?: Grade } | null>(null);
   const [note, setNote] = useState('');

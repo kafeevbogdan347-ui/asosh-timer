@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BELL_SHIFT_SEC } from '../data/constants';
+import { schoolNow } from '../utils/schoolTime';
 import { roomFloor } from '../data/schoolSchedule';
 import { computeLessonStatus, Bell, Lesson, roomLabel } from '../utils/lessonStatus';
 
@@ -20,9 +21,9 @@ const fmt = (sec: number) => {
 };
 
 export const LiveLessonCard: React.FC<LiveLessonCardProps> = ({ title, lessons, bells, emptyText = 'Сейчас уроков нет', onOpen }) => {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => schoolNow());
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
+    const t = setInterval(() => setNow(schoolNow()), 1000);
     return () => clearInterval(t);
   }, []);
   const curSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + BELL_SHIFT_SEC;
