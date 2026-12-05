@@ -249,6 +249,7 @@ const t0 = performance.now();
   assert(whatsNewModalCode.includes('<AsoshikAvatar'), 'WhatsNewModal.tsx должен заменять 🫧 на <AsoshikAvatar />');
   assert(SCHOOL_QUARTERS.length === 4 && isVacationDay('2026-07-15') && !isVacationDay('2026-09-15'), 'Календарь четвертей и каникул корректен');
   assert(isHolidayDay('2026-11-04') && isHolidayDay('2027-05-09'), 'Праздничные дни определяются корректно');
+  assert(isHolidayDay('2027-02-22') && isHolidayDay('2027-05-03') && isHolidayDay('2027-05-10') && !isHolidayDay('2027-05-11'), 'Перенесённые выходные 2027 определяются корректно');
 
   console.log('✓ [6/6] Проверка SVG-логотипа Асошика в приложении — OK');
 }

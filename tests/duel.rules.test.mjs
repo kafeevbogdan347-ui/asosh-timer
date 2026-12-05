@@ -35,6 +35,8 @@ await check('чужой счёт не исправить', assertFails(set(ref(g
 await check('счёт больше 10 не пройдёт', assertFails(set(ref(host, 'asosh_duels/1234/players/host1'), { name: 'Ваня', score: 99 })));
 await check('лишние поля не пройдут', assertFails(set(ref(host, 'asosh_duels/1234/players/host1'), { name: 'Ваня', score: 1, hack: 1 })));
 await check('соперник не удаляет комнату', assertFails(remove(ref(guest, 'asosh_duels/1234'))));
+await check('соперник выходит и освобождает место', assertSucceeds(update(ref(guest, 'asosh_duels/1234'), { guest: null, start: null, 'players/guest1': null })));
+await check('после выхода соперника место снова свободно', assertSucceeds(update(ref(third, 'asosh_duels/1234'), { guest: 'third1', 'players/third1': { name: 'Лёша', cls: '6Б', score: 0 } })));
 await check('создатель удаляет комнату', assertSucceeds(remove(ref(host, 'asosh_duels/1234'))));
 await env.withSecurityRulesDisabled(async (c) => {
   await set(ref(c.database(), 'asosh_duels/2222'), { host: 'old', created: Date.now() - 3600_000, seed: 1, level: 'easy' });
