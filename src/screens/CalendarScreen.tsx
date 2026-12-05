@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AppIcon } from '../components/AppIcon';
 import { Plus, Trash2 } from 'lucide-react';
-import { HOLIDAYS, SCHOOL_QUARTERS } from '../data/constants';
+import { EXTRA_DAYS_OFF, HOLIDAYS, SCHOOL_QUARTERS } from '../data/constants';
 import { toDateKey } from '../services/classShared';
 import { checkBeforePublish } from '../components/HumanCheck';
 import { BoardPost, BoardAudience, AUDIENCE_LABEL, addBoardPost, deleteBoardPost } from '../services/teacher';
@@ -109,6 +109,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ today, onShowToa
       const year = h.md >= '09-01' ? first : last;
       list.push({ id: `h-${h.md}`, date: `${year}-${h.md}`, title: h.title, icon: '🎉' });
     });
+    EXTRA_DAYS_OFF.forEach((d) => list.push({ id: `x-${d.date}`, date: d.date, title: d.title, icon: '🎉' }));
     events.forEach((e) => list.push({ id: e.id, date: e.date, title: e.title, icon: KIND[e.kind].icon, mine: true }));
     boardEvents
       .filter((p) => p.kind === 'event' && p.date)

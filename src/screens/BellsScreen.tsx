@@ -2,9 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { AppIcon } from '../components/AppIcon';
 import { ArrowLeft, Volume2, Clock, Sparkles, Coffee, AlertCircle, Play, ShieldCheck, Sun, Moon, Zap } from 'lucide-react';
 import { LanguageType, SoundProfileType } from '../types';
-import { B1, B2, B2F, shortenBells, SHORT_LESSON_MIN } from '../data/constants';
+import { B1, B2, B2F, shortenBells, SHORT_LESSON_MIN, BELL_SHIFT_SEC } from '../data/constants';
 import { playBellSimulatorSound, doVibro, playSound } from '../utils/audio';
 import { lessonNo } from '../utils/lessonStatus';
+import { schoolNow } from '../utils/schoolTime';
 
 interface BellsScreenProps {
   onBack: () => void;
@@ -47,7 +48,7 @@ export const BellsScreen: React.FC<BellsScreenProps> = ({
     progress: 0,
   });
 
-  const [isFriday, setIsFriday] = useState(() => new Date().getDay() === 5);
+  const [isFriday, setIsFriday] = useState(() => schoolNow().getDay() === 5);
   const bellTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const buildSchedule = (
@@ -71,11 +72,12 @@ export const BellsScreen: React.FC<BellsScreenProps> = ({
   // Update live clock and active lesson countdown
   useEffect(() => {
     const updateTime = () => {
-      const now = new Date();
+      const now = schoolNow();
       const h = now.getHours();
       const m = now.getMinutes();
       const s = now.getSeconds();
-      const curTotalSec = h * 3600 + m * 60 + s;
+      // Отсчёт на минуту вперёд, как на главном экране (BELL_SHIFT_SEC); часы показывают настоящее время
+      const curTotalSec = h * 3600 + m * 60 + s + BELL_SHIFT_SEC;
       const fridayNow = now.getDay() === 5;
       setIsFriday((prev) => (prev === fridayNow ? prev : fridayNow));
       setCurrentTimeStr(

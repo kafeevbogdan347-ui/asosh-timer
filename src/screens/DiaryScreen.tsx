@@ -9,6 +9,7 @@ import {
   getMyParentCode,
   regenerateParentCode,
   removeChild,
+  refreshChildLinks,
   removeParent,
   subscribeMyChildren,
   subscribeMyParents,
@@ -16,12 +17,13 @@ import {
 } from '../services/accounts';
 import { pickQuarter, quarterSummary } from '../utils/quarterGrades';
 import { SCHOOL_QUARTERS } from '../data/constants';
+import { schoolNow } from '../utils/schoolTime';
 import { Grade, bySubject, average, markColor, subscribeStudentGrades, newGrades, markGradesSeen } from '../services/journal';
 import { ClassHomework, ClassReplacement, subscribeClassHomework, subscribeClassReplacements, toDateKey } from '../services/classShared';
 import { BoardPost, postsFor } from '../services/teacher';
 import { roomFloor } from '../data/schoolSchedule';
 import type { ChangesMap } from '../services/scheduleChanges';
-import { bellsFor, classDay, cleanSub, isRealLesson, lessonsOnly, shiftOfClass, shortDay, upcomingDate } from '../utils/daySchedule';
+import { bellsFor, classDay, cleanSub, isDayOffDate, isRealLesson, lessonsOnly, shiftOfClass, shortDay, upcomingDate } from '../utils/daySchedule';
 import { LiveLessonCard } from '../components/LiveLessonCard';
 import { DAYS } from '../data/constants';
 import { lessonNo, roomLabel } from '../utils/lessonStatus';
@@ -65,7 +67,7 @@ const pluralFives = (n: number) => (n === 1 ? 'пятёрка' : n < 5 ? 'пят
 
 // Итоги текущей четверти: что выходит по каждому предмету и сколько пятёрок до следующей оценки
 const QuarterBlock: React.FC<{ grades: Grade[] }> = ({ grades }) => {
-  const q = useMemo(() => pickQuarter(SCHOOL_QUARTERS, toDateKey(new Date())), []);
+  const q = useMemo(() => pickQuarter(SCHOOL_QUARTERS, toDateKey(schoolNow())), []);
   const rows = useMemo(() => (q ? quarterSummary(grades, q) : []), [grades, q]);
   if (!q || !rows.length) return null;
   return (
@@ -274,6 +276,12 @@ const ParentDiary: React.FC<DiaryScreenProps> = ({ account, posts, today, onShow
   const [fresh, trackFresh] = useFreshMarks();
 
   useEffect(() => subscribeMyChildren(account.uid, setChildren), [account.uid]);
+  // Ребёнок сменил класс или имя — обновляем запись у родителя, иначе расписание и оценки — от старого класса
+  const childrenKey = (children || []).map((c) => `${c.sid}:${c.cls}:${c.name}`).join('|');
+  useEffect(() => {
+    if (children?.length) refreshChildLinks(account.uid, children);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account.uid, childrenKey]);
   const child = children?.find((c) => c.sid === sel) || children?.[0];
   useEffect(() => {
     if (!child) return;
@@ -303,9 +311,10 @@ const ParentDiary: React.FC<DiaryScreenProps> = ({ account, posts, today, onShow
   // Расписание ребёнка: выбранный день недели (ближайшая дата), с листом изменений и заменами класса
   const childShift = child ? shiftOfClass(child.cls) : '1';
   const schedDate = upcomingDate(schedDay, today);
-  const schedLessons = child ? classDay(child.cls, schedDate, changes, replacements) : [];
+  // На каникулах и в праздники уроков нет — и таймер ребёнка не ждёт звонков
+  const schedLessons = child && !isDayOffDate(schedDate) ? classDay(child.cls, schedDate, changes, replacements) : [];
   const schedBells = bellsFor(childShift, schedDay);
-  const todayLessons = child ? classDay(child.cls, today, changes, replacements) : [];
+  const todayLessons = child && !isDayOffDate(today) ? classDay(child.cls, today, changes, replacements) : [];
   const todayBells = bellsFor(childShift, DAYS[(today.getDay() + 6) % 7]);
   const hw = [...homework]
     .filter((h) => !h.forDate || h.forDate >= todayKey)

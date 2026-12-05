@@ -3,6 +3,7 @@ import { AppIcon } from '../components/AppIcon';
 import { Trash2 } from 'lucide-react';
 import { CLASS_LIST } from '../data/classCodes';
 import { toDateKey } from '../services/classShared';
+import { schoolNow } from '../utils/schoolTime';
 import { checkBeforePublish } from '../components/HumanCheck';
 import {
   BoardAudience,
@@ -113,7 +114,7 @@ export const TeacherScreen: React.FC<TeacherScreenProps> = ({ teacherName, cls, 
   const [kind, setKind] = useState<'ann' | 'event'>('ann');
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
-  const [date, setDate] = useState(toDateKey(new Date()));
+  const [date, setDate] = useState(toDateKey(schoolNow()));
   const [aud, setAud] = useState<BoardAudience>('all');
   const [target, setTarget] = useState(''); // '' — вся школа
 
@@ -272,7 +273,7 @@ export const TeacherScreen: React.FC<TeacherScreenProps> = ({ teacherName, cls, 
         {kind === 'ann' ? (
           <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Текст объявления (необязательно)" rows={3} maxLength={1000} className="text-sm" />
         ) : (
-          <input type="date" value={date} min={toDateKey(new Date())} onChange={(e) => e.target.value && setDate(e.target.value)} className="text-sm" />
+          <input type="date" value={date} min={toDateKey(schoolNow())} onChange={(e) => e.target.value && setDate(e.target.value)} className="text-sm" />
         )}
         <div>
           <div className="text-xs font-bold text-white/70 mb-1">Кто увидит</div>
