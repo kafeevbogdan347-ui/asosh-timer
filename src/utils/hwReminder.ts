@@ -49,6 +49,16 @@ export function reminderText(subjects: string[]): { title: string; body: string 
 
 // Домашка к уроку, который идёт сегодня: своя невыполненная с этим предметом (на сегодня или без даты)
 // и домашка класса на сегодня. Без повторов.
+// Тот же предмет, даже если названы по-разному: «Алгебра» и «Алгебра и начала анализа», «Русский» и «Русский язык»
+const sameSubject = (a: string, b: string) => {
+  const x = clean(a);
+  const y = clean(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+  return short.length >= 4 && (long.startsWith(short + ' ') || long.endsWith(' ' + short));
+};
+
 export function homeworkForLesson(personal: PersonalHw[], shared: SharedHw[], cls: string, todayKey: string, subject: string): string[] {
   const sub = clean(subject);
   if (!sub || sub === '—') return [];
@@ -58,8 +68,8 @@ export function homeworkForLesson(personal: PersonalHw[], shared: SharedHw[], cl
     if (t && !out.includes(t)) out.push(t);
   };
   personal
-    .filter((h) => h.cls === cls && !h.done && clean(h.sub) === sub && (!h.dueDate || h.dueDate === todayKey))
+    .filter((h) => h.cls === cls && !h.done && sameSubject(h.sub, subject) && (!h.dueDate || h.dueDate === todayKey))
     .forEach((h) => add(h.text));
-  shared.filter((h) => h.forDate === todayKey && clean(h.sub) === sub).forEach((h) => add(h.text));
+  shared.filter((h) => h.forDate === todayKey && sameSubject(h.sub, subject)).forEach((h) => add(h.text));
   return out;
 }

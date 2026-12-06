@@ -1671,7 +1671,8 @@ export default function App() {
       warned2minRef.current !== periodKey
     ) {
       warned2minRef.current = periodKey;
-      playSound('warn', settings.soundProfile);
+      // На уроке звук мешает классу — там только вибрация и подсказка; на перемене сигнал со звуком, как раньше
+      if (lessonStatus.type !== 'lesson') playSound('warn', settings.soundProfile);
       doVibro(settings.vibro, 50);
       showToast('⏳ 2 минуты до звонка!');
       if (settings.bellNotifications) showSystemNotification(autoTr('⏳ 2 минуты до звонка'), autoTr(lessonStatus.nowText || ''));

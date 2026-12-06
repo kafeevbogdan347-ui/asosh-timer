@@ -15,6 +15,7 @@ import {
   urgencyLevel,
 } from '../utils/lessonStatus';
 import { useWakeLock } from '../utils/useWakeLock';
+import { canVibrate } from '../utils/audio';
 
 // Экран «Сейчас»: большой отсчёт до звонка, какой идёт урок и где, ход урока и дня,
 // домашка к уроку и режим «на парту» — весь экран под часы, экран не гаснет.
@@ -97,7 +98,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
   // Цифры: в последнюю минуту — только секунды, крупно
   const digits = lastMinute ? String(remain) : formatCountdown(remain);
   const digitsLabel = lastMinute ? 'секунд' : label;
-  const pulse = level === 'last' ? 'animate-pulse' : '';
+  const pulse = level === 'last' ? 'motion-safe:animate-pulse' : '';
 
   const timer = (big: boolean) =>
     timerStyle === 'circle' && !big ? (
@@ -237,23 +238,36 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
             </span>
             {day.leftToEndSec > 0 && <span>до конца уроков {formatDuration(day.leftToEndSec)}</span>}
           </div>
-          <div className="flex gap-1">
+          <div className="flex items-center gap-1.5">
             {day.items.map((it) => (
               <div
                 key={it.idx}
                 title={`${lessonNo(shift, it.idx)}. ${it.sub}`}
-                className={`flex-1 min-w-0 rounded-lg px-1 py-1 text-[10px] font-bold truncate text-center border ${
+                className={`grid place-items-center rounded-full text-[11px] font-black shrink-0 w-7 h-7 border ${
                   it.state === 'now'
-                    ? 'bg-cyan-400/25 border-cyan-300/70 text-white'
+                    ? 'bg-cyan-400/30 border-cyan-300 text-white'
                     : it.state === 'done'
-                    ? 'bg-white/5 border-white/5 text-white/35 line-through'
-                    : 'bg-white/10 border-white/10 text-white/75'
+                    ? 'bg-white/5 border-white/5 text-white/30 line-through'
+                    : 'bg-white/10 border-white/15 text-white/75'
                 }`}
               >
-                {it.sub}
+                {lessonNo(shift, it.idx)}
               </div>
             ))}
           </div>
+          {(() => {
+            const cur = day.items.find((x) => x.state === 'now');
+            const nxt = day.items.find((x) => x.state === 'next');
+            return (
+              (cur || nxt) && (
+                <div className="mt-1.5 text-[11px] font-bold text-white/70 truncate">
+                  {cur && <span className="text-cyan-200">{cur.sub}</span>}
+                  {cur && nxt && ' → '}
+                  {nxt && <span>{nxt.sub}</span>}
+                </div>
+              )
+            );
+          })()}
         </div>
       )}
 
@@ -261,9 +275,11 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
       <label className="mt-3 flex items-center justify-between gap-2 text-left text-xs font-bold text-white cursor-pointer select-none p-2.5 rounded-xl bg-white/5 border border-white/10">
         <span>
           📳 Вибрация перед концом урока
-          <span className="block text-[11px] text-white/55 font-normal">За 5 минут и за 1 минуту до звонка, без звука</span>
+          <span className="block text-[11px] text-white/55 font-normal">
+            {canVibrate() ? 'За 5 минут и за 1 минуту до звонка, без звука' : 'На этом устройстве вибрация недоступна'}
+          </span>
         </span>
-        <input type="checkbox" checked={lessonEndWarn} onChange={onToggleLessonEndWarn} className="w-5 h-5 accent-cyan-400 cursor-pointer shrink-0" />
+        <input type="checkbox" disabled={!canVibrate()} checked={lessonEndWarn && canVibrate()} onChange={onToggleLessonEndWarn} className="w-5 h-5 accent-cyan-400 cursor-pointer shrink-0" />
       </label>
     </div>
   );

@@ -395,6 +395,9 @@ function playAsoshSound(type: Parameters<typeof playSound>[0]) {
   }
 }
 
+// Умеет ли устройство вибрировать: iPhone (Safari) и многие компьютеры — нет
+export const canVibrate = () => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+
 export function doVibro(enabled = true, ms = 15) {
   if (enabled && typeof navigator !== 'undefined' && navigator.vibrate) {
     try {

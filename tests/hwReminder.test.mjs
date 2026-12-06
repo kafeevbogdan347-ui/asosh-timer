@@ -42,6 +42,9 @@ const lessonShared = [
 eq('ДЗ к уроку: своё и класса без повторов', homeworkForLesson(lessonMine, lessonShared, '7А', '2026-12-07', '🔄 Алгебра'), ['№ 12', '№ 15', 'параграф 4']);
 eq('ДЗ к уроку: окно', homeworkForLesson(lessonMine, lessonShared, '7А', '2026-12-07', '—'), []);
 eq('ДЗ к уроку: нет записей', homeworkForLesson(lessonMine, lessonShared, '7А', '2026-12-07', 'Музыка'), []);
+eq('ДЗ к уроку: короткое название', homeworkForLesson([{ cls: '7А', sub: 'Русский', text: 'упр. 5', done: false }], [], '7А', '2026-12-07', 'Русский язык'), ['упр. 5']);
+eq('ДЗ к уроку: длинное название', homeworkForLesson([{ cls: '7А', sub: 'Алгебра и начала анализа', text: '№ 3', done: false }], [], '7А', '2026-12-07', 'Алгебра'), ['№ 3']);
+eq('ДЗ к уроку: разные предметы не путаем', homeworkForLesson([{ cls: '7А', sub: 'История', text: 'x', done: false }], [{ sub: 'Информатика', text: 'y', forDate: '2026-12-07' }], '7А', '2026-12-07', 'Литература'), []);
 
 console.log(failed ? `\nПровалено: ${failed}` : 'Напоминание о домашке: все проверки пройдены');
 process.exit(failed ? 1 : 0);
