@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { formatCountdown } from '../utils/lessonStatus';
 import { AppIcon } from '../components/AppIcon';
 import { ArrowLeft, Volume2, Clock, Sparkles, Coffee, AlertCircle, Play, ShieldCheck, Sun, Moon, Zap } from 'lucide-react';
 import { LanguageType, SoundProfileType } from '../types';
@@ -170,11 +171,7 @@ export const BellsScreen: React.FC<BellsScreenProps> = ({
     return h * 3600 + m * 60;
   };
 
-  const formatSec = (sec: number) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  };
+  const formatSec = formatCountdown;
 
   const handlePlayBell = (kind: 'classic' | 'melodic' | 'digital' | 'bigben' | 'whistle', label: string) => {
     doVibro(vibro, 30);
