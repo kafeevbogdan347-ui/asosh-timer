@@ -20,14 +20,14 @@
         ".read": "auth != null && auth.uid === $uid",
         "$kind": {
           ".write": "auth != null && auth.uid === $uid && root.child('asosh_config').child('lockdown').val() !== true",
-          ".validate": "newData.isNumber() && newData.val() === now && ($kind === 'chat' || $kind === 'share' || $kind === 'err') && (!data.exists() || ($kind === 'chat' && now - data.val() >= 2000) || ($kind === 'share' && now - data.val() >= 10000) || ($kind === 'err' && now - data.val() >= 60000))"
+          ".validate": "($kind === 'chatKey' && newData.isString() && newData.val().length >= 2 && newData.val().length <= 40) || (newData.isNumber() && newData.val() === now && ($kind === 'chat' || $kind === 'share' || $kind === 'err' || $kind === 'xfer') && (!data.exists() || ($kind === 'chat' && now - data.val() >= 2000) || ($kind === 'share' && now - data.val() >= 10000) || ($kind === 'err' && now - data.val() >= 60000) || ($kind === 'xfer' && now - data.val() >= 60000)))"
         }
       }
     },
     "asosh_timer": {
       ".read": "auth != null",
       "$msg": {
-        ".write": "auth != null && !data.exists() && newData.parent().parent().child('asosh_rate').child(auth.uid).child('chat').val() === now && root.child('asosh_config').child('lockdown').val() !== true",
+        ".write": "auth != null && ((!data.exists() && newData.parent().parent().child('asosh_rate').child(auth.uid).child('chat').val() === now && newData.parent().parent().child('asosh_rate').child(auth.uid).child('chatKey').val() === $msg) || (data.exists() && !newData.exists() && data.child('userId').val() === auth.uid)) && root.child('asosh_config').child('lockdown').val() !== true",
         ".validate": "newData.hasChildren(['content', 'created_at'])",
         "username": {
           ".validate": "newData.isString() && newData.val().length <= 60"
@@ -80,7 +80,7 @@
       "$room": {
         ".read": "auth != null",
         "$msg": {
-          ".write": "auth != null && !data.exists() && newData.parent().parent().parent().child('asosh_rate').child(auth.uid).child('chat').val() === now && root.child('asosh_config').child('lockdown').val() !== true",
+          ".write": "auth != null && ((!data.exists() && newData.parent().parent().parent().child('asosh_rate').child(auth.uid).child('chat').val() === now && newData.parent().parent().parent().child('asosh_rate').child(auth.uid).child('chatKey').val() === $msg) || (data.exists() && !newData.exists() && data.child('userId').val() === auth.uid)) && root.child('asosh_config').child('lockdown').val() !== true",
           ".validate": "newData.hasChildren(['content', 'created_at'])",
           "username": {
             ".validate": "newData.isString() && newData.val().length <= 60"
@@ -230,11 +230,11 @@
       }
     },
     "asosh_stats": {
-      ".read": "auth != null",
+      ".read": "auth != null && root.child('asosh_admins').child(auth.uid).val() === true",
       "$day": {
         "$uid": {
           ".write": "auth != null && auth.uid === $uid && root.child('asosh_config').child('lockdown').val() !== true",
-          ".validate": "$day.length === 10 && newData.hasChildren(['p', 't']) && newData.child('p').isString() && newData.child('p').val().length <= 10 && newData.child('t').isNumber()",
+          ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren(['p', 't']) && newData.child('p').isString() && newData.child('p').val().length <= 10 && newData.child('t').isNumber()",
           "os": {
             ".validate": "newData.isString() && newData.val().length <= 20"
           },
@@ -364,8 +364,17 @@
     "asosh_transfer": {
       "$id": {
         ".read": "auth != null",
-        ".write": "auth != null && (!data.exists() || !newData.exists()) && root.child('asosh_config').child('lockdown').val() !== true",
-        ".validate": "newData.hasChildren(['payload', 'created_at']) && newData.child('payload').isString() && newData.child('payload').val().length <= 3000000"
+        ".write": "auth != null && ((!data.exists() && newData.parent().parent().child('asosh_rate').child(auth.uid).child('xfer').val() === now) || !newData.exists()) && root.child('asosh_config').child('lockdown').val() !== true",
+        ".validate": "newData.hasChildren(['payload', 'created_at']) && newData.child('payload').isString() && newData.child('payload').val().length <= 3000000 && newData.child('created_at').isNumber() && newData.child('created_at').val() <= now + 60000",
+        "payload": {
+          ".validate": true
+        },
+        "created_at": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "asosh_users": {
