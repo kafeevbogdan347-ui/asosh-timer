@@ -117,6 +117,7 @@ export interface AppSettings {
   soundProfile: SoundProfileType;
   vibro: boolean;
   warn2: boolean;
+  lessonEndWarn?: boolean; // вибрация на уроке за 5 и за 1 минуту до звонка, без звука (по умолчанию выключено)
   anim: boolean;
   splash: boolean;
   mot: boolean;

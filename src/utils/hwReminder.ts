@@ -46,3 +46,20 @@ export function reminderText(subjects: string[]): { title: string; body: string 
     body: subjects.slice(0, 5).join(', ') + (n > 5 ? ` и ещё ${n - 5}` : ''),
   };
 }
+
+// Домашка к уроку, который идёт сегодня: своя невыполненная с этим предметом (на сегодня или без даты)
+// и домашка класса на сегодня. Без повторов.
+export function homeworkForLesson(personal: PersonalHw[], shared: SharedHw[], cls: string, todayKey: string, subject: string): string[] {
+  const sub = clean(subject);
+  if (!sub || sub === '—') return [];
+  const out: string[] = [];
+  const add = (text: string) => {
+    const t = text.trim();
+    if (t && !out.includes(t)) out.push(t);
+  };
+  personal
+    .filter((h) => h.cls === cls && !h.done && clean(h.sub) === sub && (!h.dueDate || h.dueDate === todayKey))
+    .forEach((h) => add(h.text));
+  shared.filter((h) => h.forDate === todayKey && clean(h.sub) === sub).forEach((h) => add(h.text));
+  return out;
+}

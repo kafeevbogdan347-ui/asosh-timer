@@ -1,5 +1,5 @@
 // Вечернее напоминание о домашке. Запуск: npm test
-import { homeworkForTomorrow, reminderText } from '../src/utils/hwReminder.ts';
+import { homeworkForTomorrow, homeworkForLesson, reminderText } from '../src/utils/hwReminder.ts';
 
 let failed = 0;
 const eq = (name, got, want) => {
@@ -25,6 +25,23 @@ eq('замена 🔄 в расписании', homeworkForTomorrow([p('Физи
 eq('текст: 1 задание', reminderText(['Алгебра']).title, '📘 На завтра не сделано 1 задание');
 eq('текст: 3 задания', reminderText(['a', 'b', 'c']).title, '📘 На завтра не сделано 3 задания');
 eq('текст: длинный список', reminderText(['a', 'b', 'c', 'd', 'e', 'f', 'g']).body, 'a, b, c, d, e и ещё 2');
+
+// Домашка к идущему уроку
+const lessonMine = [
+  { cls: '7А', sub: 'Алгебра', text: '№ 12', done: false, dueDate: '2026-12-07' },
+  { cls: '7А', sub: 'Алгебра', text: '№ 15', done: false },
+  { cls: '7А', sub: 'Алгебра', text: 'старое', done: false, dueDate: '2026-12-01' },
+  { cls: '7А', sub: 'Алгебра', text: 'сделано', done: true },
+  { cls: '7Б', sub: 'Алгебра', text: 'чужой класс', done: false },
+];
+const lessonShared = [
+  { sub: 'Алгебра', text: '№ 12', forDate: '2026-12-07' },
+  { sub: 'Алгебра', text: 'параграф 4', forDate: '2026-12-07' },
+  { sub: 'Физика', text: 'не тот предмет', forDate: '2026-12-07' },
+];
+eq('ДЗ к уроку: своё и класса без повторов', homeworkForLesson(lessonMine, lessonShared, '7А', '2026-12-07', '🔄 Алгебра'), ['№ 12', '№ 15', 'параграф 4']);
+eq('ДЗ к уроку: окно', homeworkForLesson(lessonMine, lessonShared, '7А', '2026-12-07', '—'), []);
+eq('ДЗ к уроку: нет записей', homeworkForLesson(lessonMine, lessonShared, '7А', '2026-12-07', 'Музыка'), []);
 
 console.log(failed ? `\nПровалено: ${failed}` : 'Напоминание о домашке: все проверки пройдены');
 process.exit(failed ? 1 : 0);

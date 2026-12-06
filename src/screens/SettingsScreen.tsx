@@ -1002,6 +1002,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 className="w-5 h-5 accent-cyan-400 cursor-pointer"
               />
             </label>
+            <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer select-none p-2.5 rounded-xl bg-white/5 border border-white/10">
+              <div>
+                <div>Вибрация перед концом урока 📳</div>
+                <div className="text-[11px] text-white/60 font-normal">
+                  На уроке — за 5 минут и за 1 минуту до звонка, без звука
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={!!settings.lessonEndWarn}
+                onChange={(e) => onUpdateSettings({ lessonEndWarn: e.target.checked })}
+                className="w-5 h-5 accent-cyan-400 cursor-pointer"
+              />
+            </label>
           </div>
         </div>
       )}
