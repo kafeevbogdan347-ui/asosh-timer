@@ -1,5 +1,5 @@
 // Проверка таймера уроков: node --experimental-strip-types tests/lessonStatus.test.mjs
-import { computeLessonStatus, firstLessonStart, lessonNo, roomLabel } from '../src/utils/lessonStatus.ts';
+import { computeLessonStatus, firstLessonStart, lessonNo, roomLabel, dayProgress, formatCountdown, formatDuration, urgencyLevel } from '../src/utils/lessonStatus.ts';
 
 let failed = 0;
 const eq = (name, got, want) => {
@@ -33,6 +33,22 @@ eq('урок без звонка не учитывается', computeLessonStat
 eq('номер урока: 1-я смена', lessonNo('1', 0), 1);
 eq('номер урока: 2-я смена', lessonNo('2', 0), 0);
 eq('кабинет', [roomLabel('324'), roomLabel('Спортзал'), roomLabel('')], ['каб. 324', 'Спортзал', '']);
+
+// Лента дня
+let p = dayProgress(day, bells, at('14:00'));
+eq('лента: урок идёт', [p.items.map((x) => x.state), p.doneCount, p.leftToEndSec], [['now', 'next', 'next'], 0, at('17:00') - at('14:00')]);
+p = dayProgress(day, bells, at('15:40'));
+eq('лента: в окне', [p.items.map((x) => x.state), p.doneCount], [['done', 'done', 'next'], 2]);
+eq('лента: до уроков отсчёта нет', dayProgress(day, bells, at('12:00')).leftToEndSec, 0);
+eq('лента: после уроков', [dayProgress(day, bells, at('18:00')).doneCount, dayProgress(day, bells, at('18:00')).leftToEndSec], [3, 0]);
+eq('лента: замена без значка', dayProgress([['🔄 Химия', '1']], [['08:00', '08:40']], at('08:10')).items[0].sub, 'Химия');
+
+// Форматы
+eq('отсчёт: минуты', formatCountdown(245), '04:05');
+eq('отсчёт: больше часа', formatCountdown(4500), '1:15:00');
+eq('отсчёт: не уходит в минус', formatCountdown(-5), '00:00');
+eq('длительность', [formatDuration(30), formatDuration(45 * 60), formatDuration(130 * 60), formatDuration(120 * 60)], ['1 мин', '45 мин', '2 ч 10 мин', '2 ч']);
+eq('срочность', [urgencyLevel(900), urgencyLevel(300), urgencyLevel(60)], ['calm', 'soon', 'last']);
 
 if (failed) { console.log(`\nОшибок: ${failed}`); process.exit(1); }
 console.log('\nВсе проверки таймера пройдены');

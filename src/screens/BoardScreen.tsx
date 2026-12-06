@@ -1,4 +1,5 @@
 import { isWindow, lessonNo, roomLabel } from '../utils/lessonStatus';
+import { useWakeLock } from '../utils/useWakeLock';
 import React, { useEffect, useState } from 'react';
 
 // Экран для проектора или школьного телевизора: крупные часы, текущий урок и время до звонка
@@ -36,27 +37,7 @@ export const BoardScreen: React.FC<BoardScreenProps> = ({ cls, shift, time, stat
   }, []);
 
   // Не даём экрану проектора/ноутбука погаснуть, пока открыт этот режим
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null;
-    let active = true;
-    const request = () => {
-      if (document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
-      navigator.wakeLock
-        .request('screen')
-        .then((l) => {
-          if (active) lock = l;
-          else l.release().catch(() => {});
-        })
-        .catch(() => {});
-    };
-    request();
-    document.addEventListener('visibilitychange', request);
-    return () => {
-      active = false;
-      document.removeEventListener('visibilitychange', request);
-      lock?.release().catch(() => {});
-    };
-  }, []);
+  useWakeLock(true);
 
   const toggleFull = () => {
     if (document.fullscreenElement) document.exitFullscreen();

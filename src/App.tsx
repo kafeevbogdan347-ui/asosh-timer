@@ -70,7 +70,7 @@ import { HomeworkScreen } from './screens/HomeworkScreen';
 import { MapScreen } from './screens/MapScreen';
 import { AssistantScreen } from './screens/AssistantScreen';
 import { WhatsNewModal } from './components/WhatsNewModal';
-import { computeLessonStatus, firstLessonStart, toSec, roomLabel, lessonNo, LessonStatus } from './utils/lessonStatus';
+import { computeLessonStatus, firstLessonStart, toSec, roomLabel, lessonNo, LessonStatus, formatCountdown } from './utils/lessonStatus';
 import { schoolNow, schoolWallToDate } from './utils/schoolTime';
 import { t, LANGS } from './i18n';
 import { AddUpdateScreen } from './screens/AddUpdateScreen';
@@ -94,7 +94,7 @@ import { startPresence } from './services/online';
 import { pullProfile, pushPublicProfile, fetchPublicProfile } from './services/profileSync';
 import { loadAdmins, onAdminsLoaded, isAdminUid } from './services/admins';
 import { setErrorScreen } from './services/errorLog';
-import { homeworkForTomorrow, reminderText } from './utils/hwReminder';
+import { homeworkForTomorrow, homeworkForLesson, reminderText } from './utils/hwReminder';
 import { subscribeFriends } from './services/friends';
 import { drawWeekSchedule, shareScheduleImage } from './utils/scheduleImage';
 import { updateWidget, atTime, WidgetLesson } from './services/widget';
@@ -837,6 +837,7 @@ export default function App() {
   const [currentTime, setCurrentTime] = useState(() => schoolNow());
   const warned2minRef = useRef('');
   const warned5minRef = useRef('');
+  const warnedLessonRef = useRef('');
   const eveningBackpackRemindedRef = useRef(false);
 
   useEffect(() => {
@@ -1089,6 +1090,13 @@ export default function App() {
   const firstStartTime = firstLessonStart(currentLessons, currentBells);
   const firstStart = firstStartTime ? toSec(firstStartTime) : null;
   if (todayOff) lessonStatus = { ...lessonStatus, nowText: vacationToday ? 'Сейчас каникулы 🏖️' : 'Сегодня праздник 🎉' };
+
+  // Домашка к уроку на экране «Сейчас»: на уроке — к идущему, на перемене и до уроков — к следующему
+  const lessonHwIdx = lessonStatus.type === 'lesson' ? lessonStatus.currentIdx : lessonStatus.nextIdx;
+  const lessonHomework =
+    lessonHwIdx >= 0 && currentLessons[lessonHwIdx]
+      ? homeworkForLesson(homeworkList, classHomework, cls, todayDateKey, currentLessons[lessonHwIdx][0])
+      : [];
 
   // «Куда идти дальше»: ближайший урок (пропуская окна), его кабинет, этаж и время начала
   const nextLessonInfo = (() => {
@@ -1663,10 +1671,22 @@ export default function App() {
       warned2minRef.current !== periodKey
     ) {
       warned2minRef.current = periodKey;
-      playSound('warn', settings.soundProfile);
+      // На уроке звук мешает классу — там только вибрация и подсказка; на перемене сигнал со звуком, как раньше
+      if (lessonStatus.type !== 'lesson') playSound('warn', settings.soundProfile);
       doVibro(settings.vibro, 50);
       showToast('⏳ 2 минуты до звонка!');
       if (settings.bellNotifications) showSystemNotification(autoTr('⏳ 2 минуты до звонка'), autoTr(lessonStatus.nowText || ''));
+    }
+
+    // На уроке: тихая вибрация за 5 минут и за 1 минуту до звонка — без звука, чтобы не мешать классу
+    if (settings.lessonEndWarn && lessonStatus.type === 'lesson') {
+      const mark = remain <= 60 && remain > 30 ? '1' : remain <= 300 && remain > 240 ? '5' : '';
+      const key = `${periodKey}-${mark}`;
+      if (mark && warnedLessonRef.current !== key) {
+        warnedLessonRef.current = key;
+        doVibro(true, mark === '1' ? 300 : 120);
+        showToast(mark === '1' ? '📳 Минута до звонка' : '📳 5 минут до конца урока');
+      }
     }
 
     // 20:00 evening backpack reminder
@@ -1686,15 +1706,11 @@ export default function App() {
       showToast('Начался урок! Игры свернуты.');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lessonStatus.remainSec, lessonStatus.type, lessonStatus.nextText, lessonStatus.nowText, periodKey, currentScreen, settings.warn2, settings.bellNotifications, settings.soundProfile, settings.vibro, activeTime]);
+  }, [lessonStatus.remainSec, lessonStatus.type, lessonStatus.nextText, lessonStatus.nowText, periodKey, currentScreen, settings.warn2, settings.lessonEndWarn, settings.bellNotifications, settings.soundProfile, settings.vibro, activeTime]);
 
   // Bell widget text & icon
-  const formatSec = (s: number) => {
-    s = Math.max(0, s);
-    const m = Math.floor(s / 60);
-    const sec = s % 60;
-    return `${pad(m)}:${pad(sec)}`;
-  };
+  // «04:05», а больше часа — «1:15:00» (раньше было «75:00»)
+  const formatSec = formatCountdown;
 
   const numLessonsToday = currentLessons.filter((l) => l[0] !== '—').length;
 
@@ -2574,11 +2590,15 @@ export default function App() {
         {currentScreen === 'today' && (
           <TodayScreen
             timerStyle={settings.timerStyle}
-            nowLessonText={lessonStatus.nowText}
-            nextLessonText={lessonStatus.nextText}
-            remainSec={lessonStatus.remainSec}
-            totalSec={lessonStatus.totalSec}
-            statusType={lessonStatus.type}
+            status={lessonStatus}
+            curSec={curSec}
+            lessons={currentLessons}
+            bells={currentBells}
+            shift={shift}
+            homework={lessonHomework}
+            lessonEndWarn={!!settings.lessonEndWarn}
+            onToggleLessonEndWarn={() => handleUpdateSettings({ lessonEndWarn: !settings.lessonEndWarn })}
+            onOpenHomework={() => setCurrentScreen('homework')}
             lang={lang}
           />
         )}

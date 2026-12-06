@@ -87,3 +87,55 @@ export function firstLessonStart(lessons: Lesson[], bells: Bell[]): string | nul
   const i = lessons.findIndex((l, k) => !isWindow(l) && bells[k]);
   return i >= 0 ? bells[i][0] : null;
 }
+
+// Ход дня для ленты под таймером: каждый настоящий урок — прошёл, идёт или впереди,
+// и сколько осталось до конца последнего урока
+export interface DayLesson {
+  idx: number; // позиция в расписании
+  sub: string;
+  state: 'done' | 'now' | 'next';
+}
+
+export interface DayProgress {
+  items: DayLesson[];
+  doneCount: number; // сколько уроков уже закончилось
+  leftToEndSec: number; // до конца последнего урока, 0 — уроки закончились или не начались
+}
+
+export function dayProgress(lessons: Lesson[], bells: Bell[], curSec: number): DayProgress {
+  const items: DayLesson[] = [];
+  let doneCount = 0;
+  let lastEnd = 0;
+  lessons.forEach((l, i) => {
+    if (isWindow(l) || !bells[i]) return;
+    const s = toSec(bells[i][0]);
+    const e = toSec(bells[i][1]);
+    lastEnd = Math.max(lastEnd, e);
+    const state = curSec >= e ? 'done' : curSec >= s ? 'now' : 'next';
+    if (state === 'done') doneCount++;
+    items.push({ idx: i, sub: l[0].replace('🔄 ', ''), state });
+  });
+  const started = items.length > 0 && curSec >= toSec(bells[items[0].idx][0]);
+  return { items, doneCount, leftToEndSec: started && curSec < lastEnd ? lastEnd - curSec : 0 };
+}
+
+// Отсчёт: «4:05», а больше часа — «1:15:00»
+export function formatCountdown(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`;
+}
+
+// «2 ч 10 мин», «45 мин», «меньше минуты»
+export function formatDuration(sec: number): string {
+  const min = Math.ceil(Math.max(0, sec) / 60);
+  if (min < 1) return 'меньше минуты';
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return h > 0 ? `${h} ч${m ? ` ${m} мин` : ''}` : `${m} мин`;
+}
+
+// Насколько срочно: обычно, за 5 минут до звонка, в последнюю минуту
+export const urgencyLevel = (remainSec: number): 'calm' | 'soon' | 'last' => (remainSec <= 60 ? 'last' : remainSec <= 300 ? 'soon' : 'calm');

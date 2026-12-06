@@ -11,7 +11,7 @@ import {
 import { DICT, SHORT_LESSON_MIN } from '../data/constants';
 import { Account, changePassword } from '../services/accounts';
 import { toDateKey } from '../services/classShared';
-import { playSound, doVibro } from '../utils/audio';
+import { playSound, doVibro, canVibrate } from '../utils/audio';
 import {
   Palette,
   Volume2,
@@ -992,13 +992,28 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               <div>
                 <div>Предупреждать за 2 минуты до звонка 🔔</div>
                 <div className="text-[11px] text-white/60 font-normal">
-                  Звуковой сигнал перед началом урока, чтобы не опоздать в кабинет
+                  Сигнал перед звонком на перемене — со звуком, на уроке — тихо, чтобы не мешать классу
                 </div>
               </div>
               <input
                 type="checkbox"
                 checked={settings.warn2}
                 onChange={(e) => onUpdateSettings({ warn2: e.target.checked })}
+                className="w-5 h-5 accent-cyan-400 cursor-pointer"
+              />
+            </label>
+            <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer select-none p-2.5 rounded-xl bg-white/5 border border-white/10">
+              <div>
+                <div>Вибрация перед концом урока 📳</div>
+                <div className="text-[11px] text-white/60 font-normal">
+                  {canVibrate() ? 'На уроке — за 5 минут и за 1 минуту до звонка, без звука. Работает, пока приложение открыто' : 'На этом устройстве вибрация недоступна (например, iPhone)'}
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                disabled={!canVibrate()}
+                checked={!!settings.lessonEndWarn && canVibrate()}
+                onChange={(e) => onUpdateSettings({ lessonEndWarn: e.target.checked })}
                 className="w-5 h-5 accent-cyan-400 cursor-pointer"
               />
             </label>
