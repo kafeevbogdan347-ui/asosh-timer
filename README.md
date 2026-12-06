@@ -28,6 +28,13 @@ npm run dev            # http://localhost:3000
 
 Локальный запуск: `npm run build && cd desktop && npm install && npm start`.
 
+## Асошик: чаты и долгая память (v17.13)
+
+- **Несколько чатов** — `src/services/assistantStore.ts`: `localStorage['asosh_assistant_chats']` = `[{ id, title, titleCustom?, created, updated, messages, summary, summarizedUntil? }]`, текущий — `asosh_assistant_active_chat`. Чат создаётся с первым сообщением, название берётся из первого вопроса. До 30 чатов по 60 сообщений; если место в браузере кончается, из старых чатов сначала убираются нарисованные картинки, потом сами старые чаты. История одного диалога из прошлых версий (`asosh_assistant_history` + `_summary`) при первом запуске переносится в первый чат.
+- **Долгая память** — `asosh_assistant_memory` = `[{ id, text, at }]`, не больше 50 фактов; `asosh_assistant_memory_off = '1'` выключает память. Модель получает блок «Что ты знаешь о пользователе» и инструменты `remember` / `forget` (обработчики встроены в `askAssistantStream`, как у `generate_image`). Телефон, почта, адрес и пароли отсекаются `isSensitiveFact`. Если сервер ещё не знает инструмент `remember`, фразу «Запомни, что …» приложение сохраняет само.
+- Интерфейс: `src/components/AssistantPanels.tsx` (`ChatsPanel`, `MemoryPanel`). Тесты: `tests/assistantStore.test.mjs`.
+- `remember` и `forget` добавлены в `ALLOWED_TOOLS` (`serverSecurity.ts`): сервер Асошика нужно переразвернуть, иначе он отбросит эти инструменты.
+
 ## Игра «Шахта» и лидерборды игр (v17.10)
 
 - **«Шахта»** (`src/components/MineGame.tsx`, движок в `src/game/mine/`) — 3D-мир от первого лица на three.js. Мир бесконечный и строится чанками 16×16 по зерну: холмы, деревья, пещеры, руды по глубине (уголь, железо, золото, рубин, кристалл). В тёмных пещерах появляются монстры (слизень — 4 ❤, громила — 10 ❤), у игрока 10 ❤. three.js грузится отдельным файлом только при запуске игры.

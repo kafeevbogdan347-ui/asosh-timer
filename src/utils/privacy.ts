@@ -178,6 +178,9 @@ export function resetFailedClassCodeAttempts(): void {
 // переписка с Асошиком, сохранённые копии чатов, оценок, замен, ДЗ класса и объявлений
 const isCacheKey = (key: string) =>
   key === 'asosh_assistant_history' ||
+  key === 'asosh_assistant_summary' ||
+  key === 'asosh_assistant_chats' ||
+  key === 'asosh_assistant_active_chat' ||
   key === 'asosh_board_cache' ||
   key === 'asosh_changes_cache' ||
   key.startsWith('asosh_chat_cache_') ||
@@ -202,7 +205,7 @@ export function clearCaches(): number {
 // «Очистить личные заметки»: кэш + личные записи (свои события календаря, портфолио, профиль чата)
 export function wipeConfidentialData(): void {
   removeKeys(isCacheKey);
-  ['asosh_calendar_events', 'asosh_portfolio_items', 'asosh_chat_username', 'asosh_chat_avatar', 'asosh_user_profile_v1'].forEach((key) =>
+  ['asosh_calendar_events', 'asosh_portfolio_items', 'asosh_chat_username', 'asosh_chat_avatar', 'asosh_user_profile_v1', 'asosh_assistant_memory'].forEach((key) =>
     localStorage.removeItem(key)
   );
 }

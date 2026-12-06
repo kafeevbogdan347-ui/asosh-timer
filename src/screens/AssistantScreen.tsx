@@ -1,7 +1,10 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import {
+  Brain,
   Camera,
   FileText,
+  History,
+  MessageSquarePlus,
   Image as ImageIcon,
   Mic,
   Palette,
@@ -9,7 +12,6 @@ import {
   PhoneOff,
   Send,
   Square,
-  Trash2,
   Volume2,
   VolumeX,
   X,
@@ -24,13 +26,12 @@ import {
   AssistantWidget,
   askAssistantStream,
   assistantAvailable,
-  clearSessionMemory,
   DAILY_LIMIT,
   fetchAssistantStatus,
-  loadHistory,
-  saveHistory,
   usedToday,
 } from '../services/assistant';
+import { getActiveChatId, getChat, rememberFact, saveChatMessages, setActiveChatId } from '../services/assistantStore';
+import { ChatsPanel, MemoryPanel } from '../components/AssistantPanels';
 import { useOnline } from '../utils/useOnline';
 import { listenOnce, voiceInputSupported, voiceLang, voiceOutputSupported } from '../utils/voice';
 import {
@@ -146,6 +147,7 @@ const SUGGESTIONS = [
   'Что положить в портфель на завтра?',
   'Запусти Помодоро на 25 минут',
   'Сделай мини-тест по дробям',
+  'Что ты обо мне помнишь?',
 ];
 
 const MODE_LABELS: { id: AssistantMode; label: string }[] = [
@@ -240,7 +242,16 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
     setPending(null);
   };
 
-  const [messages, setMessages] = useState<AssistantMessage[]>(loadHistory);
+  // Текущий чат: null — новый, ещё не сохранённый
+  const [chatId, setChatId] = useState<string | null>(getActiveChatId);
+  const chatIdRef = useRef<string | null>(chatId);
+  const [messages, setMessages] = useState<AssistantMessage[]>(() => getChat(chatIdRef.current)?.messages || []);
+  const [panel, setPanel] = useState<'chats' | 'memory' | null>(null);
+  const persist = (list: AssistantMessage[]) => {
+    const id = saveChatMessages(chatIdRef.current, list);
+    chatIdRef.current = id;
+    setChatId(id);
+  };
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [streamingText, setStreamingText] = useState('');
@@ -535,7 +546,8 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
       { role: 'user', text: q, at: Date.now(), ...(sentPhoto ? { image: sentPhoto.thumb } : {}) },
     ];
     setMessages(next);
-    saveHistory(next);
+    persist(next);
+    setPanel(null);
     setBusy(true);
     setStreamingText('');
     setStreamingRoute(null);
@@ -548,6 +560,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
         modePreference: mode,
         forceRoute,
         signal: ctrl.signal,
+        chatSummary: getChat(chatIdRef.current)?.summary || '',
         onMeta: (meta) => setStreamingRoute({ label: meta.label, route: meta.route }),
         onDelta: (partial) => setStreamingText(partial),
       });
@@ -564,8 +577,14 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
           ...(answer.routeLabel ? { routeLabel: answer.routeLabel, routeKind: answer.routeKind } : {}),
         },
       ];
+      // Если сервер ещё не знает инструмент remember — «запомни …» сохраняем сами
+      const explicit = /^\s*запомни(?:,|:)?\s+(?:что\s+)?(.{3,})/i.exec(q);
+      if (explicit && !answer.actions.some((a) => a.includes('Запомнил') || a.includes('Обновил в памяти'))) {
+        const res = rememberFact(explicit[1]);
+        if (res.ok && res.fact) withAnswer[withAnswer.length - 1].actions = [...answer.actions, `✅ Запомнил: ${res.fact.text}`];
+      }
       setMessages(withAnswer);
-      saveHistory(withAnswer);
+      persist(withAnswer);
       triggerHappy();
       if (vibro && navigator.vibrate) navigator.vibrate(15);
       if (voiceOn && answer.text) {
@@ -595,7 +614,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
             },
           ];
           setMessages(stoppedMsg);
-          saveHistory(stoppedMsg);
+          persist(stoppedMsg);
         }
       } else {
         setError((err as Error).message);
@@ -620,7 +639,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
           ? m
           : { ...m, widgets: m.widgets.map((w, wi) => (wi === wIdx ? updated : w)) }
       );
-      saveHistory(next);
+      if (chatIdRef.current) saveChatMessages(chatIdRef.current, next);
       return next;
     });
   };
@@ -635,11 +654,35 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPrompt]);
 
-  const clear = () => {
+  const newChat = () => {
     abortRef.current?.abort();
+    chatIdRef.current = null;
+    setChatId(null);
+    setActiveChatId(null);
     setMessages([]);
-    clearSessionMemory();
+    setPanel(null);
     setError('');
+    inputRef.current?.focus();
+  };
+
+  const openChat = (id: string) => {
+    if (busy) return;
+    const chat = getChat(id);
+    if (!chat) return;
+    chatIdRef.current = id;
+    setChatId(id);
+    setActiveChatId(id);
+    setMessages(chat.messages);
+    setPanel(null);
+    setError('');
+  };
+
+  const onChatDeleted = (id: string) => {
+    if (id === chatIdRef.current) {
+      chatIdRef.current = null;
+      setChatId(null);
+      setMessages([]);
+    }
   };
 
   const currentMood: AssistantMood = listening || transcribing || liveState === 'listening'
@@ -670,18 +713,39 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
                   title={liveState ? 'Завершить голосовой звонок' : 'Живой голосовой звонок Gemini Live'}
                 >
                   {liveState ? <PhoneOff className="w-3.5 h-3.5" /> : <PhoneCall className="w-3.5 h-3.5" />}
-                  <span>{liveState ? 'Сбросить' : 'Звонок'}</span>
+                  <span className="hidden min-[440px]:inline">{liveState ? 'Сбросить' : 'Звонок'}</span>
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setPanel(panel === 'memory' ? null : 'memory')}
+                className={`asoshik-head-btn ${panel === 'memory' ? 'active' : ''}`}
+                title="Что Асошик помнит"
+                aria-label="Что Асошик помнит"
+                aria-pressed={panel === 'memory'}
+              >
+                <Brain className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPanel(panel === 'chats' ? null : 'chats')}
+                className={`asoshik-head-btn ${panel === 'chats' ? 'active' : ''}`}
+                title="Мои чаты"
+                aria-label="Мои чаты"
+                aria-pressed={panel === 'chats'}
+              >
+                <History className="w-4 h-4" />
+              </button>
               {messages.length > 0 && (
                 <button
                   type="button"
-                  onClick={clear}
-                  className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl hover:bg-white/10 text-white/65 cursor-pointer"
-                  title="Очистить диалог"
-                  aria-label="Очистить диалог"
+                  onClick={newChat}
+                  disabled={busy}
+                  className="asoshik-head-btn -mr-2"
+                  title="Новый чат"
+                  aria-label="Новый чат"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <MessageSquarePlus className="w-4 h-4" />
                 </button>
               )}
             </div>
@@ -743,8 +807,20 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
         </div>
       )}
 
+      {panel === 'chats' && (
+        <ChatsPanel
+          activeId={chatId}
+          busy={busy}
+          onOpen={openChat}
+          onNew={newChat}
+          onDeleted={onChatDeleted}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {panel === 'memory' && <MemoryPanel onClose={() => setPanel(null)} />}
+
       {/* Лента сообщений */}
-      <div className="asoshik-list">
+      <div className="asoshik-list" style={panel ? { display: 'none' } : undefined}>
         {messages.length === 0 && (
           <div className="text-center py-4 space-y-3">
             <div className="text-sm font-bold text-white/90">
