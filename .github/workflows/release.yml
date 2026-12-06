@@ -1,0 +1,80 @@
+name: Release on version change
+
+# Автовыпуск: когда в main приходит новая версия (APP_VERSION в src/data/constants.ts),
+# сам собирает и публикует сайт, APK и версию для компьютера, а затем ставит тег версии.
+# Мелкие правки без смены версии ничего не выпускают — они копятся до следующей версии.
+# Вручную выпустить всё ещё можно: вкладка Actions → этот процесс → Run workflow.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Права на всё, что делают вызываемые выпуски: Pages, релизы и тег
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+# Не запускаем два выпуска одновременно и не прерываем начатый
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      should: ${{ steps.v.outputs.should }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Версия и нужен ли выпуск
+        run: |
+          VERSION=$(sed -n "s/^export const APP_VERSION = '\(v[^']*\)';.*/\1/p" src/data/constants.ts | head -1)
+          if [ -z "$VERSION" ]; then
+            echo "::error::Не нашёл APP_VERSION в src/data/constants.ts"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          # Тег этой версии уже есть — значит, её уже выпускали
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+            echo "Версия $VERSION уже выпущена — пропускаю"
+            echo "should=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Новая версия $VERSION — выпускаю"
+            echo "should=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  site:
+    needs: detect
+    if: needs.detect.outputs.should == 'true'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+
+  android:
+    needs: detect
+    if: needs.detect.outputs.should == 'true'
+    uses: ./.github/workflows/apk.yml
+    secrets: inherit
+
+  desktop:
+    needs: detect
+    if: needs.detect.outputs.should == 'true'
+    uses: ./.github/workflows/desktop.yml
+    secrets: inherit
+
+  # Тег ставим только после успешного выпуска: если сборка упала, следующий запуск попробует снова
+  tag:
+    needs: [detect, site, android, desktop]
+    if: needs.detect.outputs.should == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Поставить тег версии
+        env:
+          VERSION: ${{ needs.detect.outputs.version }}
+        run: |
+          git tag "$VERSION" "$GITHUB_SHA"
+          git push origin "refs/tags/$VERSION"
