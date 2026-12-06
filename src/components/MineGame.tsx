@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SoundProfileType } from '../types';
 import { playSound, playTone, doVibro } from '../utils/audio';
-import type { HudState, MineEngine, Quality } from '../game/mine/engine';
-import { B, BLOCKS, ORES, PLACEABLE } from '../game/mine/world';
+import type { HudState, MineEngine, MineSave, Quality } from '../game/mine/engine';
+import { B, BLOCKS, ORES, PICKAXES, PLACEABLE, canCraft } from '../game/mine/world';
 import { blockIcon } from '../game/mine/textures';
 
 interface Props {
@@ -17,6 +17,32 @@ interface Props {
 const BEST_KEY = 'asosh_mine_best';
 const TOTAL_KEY = 'asosh_mine_total';
 const QUALITY_KEY = 'asosh_mine_quality';
+const SAVE_KEY = 'asosh_mine_world';
+
+function loadSave(): MineSave | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    return v && v.v === 1 && Number.isFinite(v.seed) ? v : null;
+  } catch {
+    return null;
+  }
+}
+function writeSave(s: MineSave): boolean {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    return true;
+  } catch {
+    return false; // нет места
+  }
+}
+
+// Значок кирки нужного цвета
+export const PickIcon: React.FC<{ tier: number; size?: number }> = ({ tier, size = 22 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeLinecap="round">
+    <path d="M4 8C8 4 14.5 3.4 19.5 5.8 17 5.1 13 6 9.6 9" stroke={PICKAXES[tier]?.color || '#ccc'} strokeWidth="2.8" />
+    <path d="M11.5 10.5L20 20" stroke="#8a5a32" strokeWidth="2.8" />
+  </svg>
+);
 
 const isTouch = () =>
   typeof window !== 'undefined' && ((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window);
@@ -43,13 +69,16 @@ function loadTotal(): { ores: number; kills: number } {
   }
 }
 
-const EMPTY_HUD: HudState = { hp: 10, inv: {}, selected: B.DIRT, ores: 0, kills: 0, mining: 0, target: '', underground: false, depth: 0, loading: 0 };
+const EMPTY_HUD: HudState = { hp: 10, inv: {}, selected: B.DIRT, ores: 0, kills: 0, mining: 0, target: '', underground: false, depth: 0, loading: 0, tier: 0 };
 
 export const MineGame: React.FC<Props> = ({ soundProfile, vibro, onShowToast, onStat, onExit }) => {
   const [playing, setPlaying] = useState(false);
   const [best, setBest] = useState(() => Number(localStorage.getItem(BEST_KEY) || '0'));
   const [total, setTotal] = useState(loadTotal);
   const [quality, setQuality] = useState<Quality>(loadQuality);
+  const [save, setSave] = useState<MineSave | null>(loadSave);
+  const [fresh, setFresh] = useState(false); // «Новый мир» — начать без сохранения
+  const [confirmNew, setConfirmNew] = useState(false);
 
   const pickQuality = (q: Quality) => {
     setQuality(q);
@@ -69,7 +98,7 @@ export const MineGame: React.FC<Props> = ({ soundProfile, vibro, onShowToast, on
       </div>
       <p className="text-xs text-white/70 leading-relaxed">
         Появляешься прямо у входа в пещеру. Спускайся вниз — там бесконечная пещера с колоннами, рудой и монстрами. Мир строится сам, пока ты идёшь. Собирай уголь,
-        железо, золото, рубины и кристаллы. У тебя 10 ❤️.
+        железо, золото, рубины и кристаллы и крафти кирки получше — от деревянной до кристальной. Мир сохраняется сам. У тебя 10 ❤️.
       </p>
       <div className="grid grid-cols-3 gap-2 text-xs">
         <div className="bg-white/5 rounded-2xl p-2">
@@ -105,16 +134,67 @@ export const MineGame: React.FC<Props> = ({ soundProfile, vibro, onShowToast, on
         <div className="text-[10px] text-white/45">{QUALITIES.find((q) => q.id === quality)?.hint}</div>
       </div>
 
-      <button
-        type="button"
-        onClick={() => {
-          playSound('click', soundProfile);
-          setPlaying(true);
-        }}
-        className="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-black text-base cursor-pointer active:scale-95 transition-transform"
-      >
-        ▶ Играть в полный экран
-      </button>
+      {save ? (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 bg-white/5 rounded-2xl p-2 text-left">
+            <PickIcon tier={save.tier} size={30} />
+            <div className="text-[11px] leading-snug">
+              <div className="font-bold text-white">Твой мир сохранён</div>
+              <div className="text-white/55">
+                Кирка: {PICKAXES[save.tier]?.name.toLowerCase()} · сохранено{' '}
+                {new Date(save.saved).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              playSound('click', soundProfile);
+              setFresh(false);
+              setPlaying(true);
+            }}
+            className="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-black text-base cursor-pointer active:scale-95 transition-transform"
+          >
+            ▶ Продолжить мир
+          </button>
+          {!confirmNew ? (
+            <button type="button" onClick={() => setConfirmNew(true)} className="w-full py-2 rounded-2xl bg-white/5 border border-white/10 text-white/70 text-xs font-bold cursor-pointer">
+              Новый мир
+            </button>
+          ) : (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.removeItem(SAVE_KEY);
+                  setSave(null);
+                  setConfirmNew(false);
+                  setFresh(true);
+                  setPlaying(true);
+                }}
+                className="flex-1 py-2 rounded-2xl bg-rose-500/80 text-white text-xs font-black cursor-pointer"
+              >
+                Да, удалить старый мир
+              </button>
+              <button type="button" onClick={() => setConfirmNew(false)} className="flex-1 py-2 rounded-2xl bg-white/10 text-white text-xs font-bold cursor-pointer">
+                Отмена
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            playSound('click', soundProfile);
+            setFresh(true);
+            setPlaying(true);
+          }}
+          className="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-black text-base cursor-pointer active:scale-95 transition-transform"
+        >
+          ▶ Играть в полный экран
+        </button>
+      )}
       <div className="text-[11px] text-white/50 leading-relaxed text-left bg-white/5 rounded-2xl p-2">
         {isTouch() ? (
           <>
@@ -132,6 +212,11 @@ export const MineGame: React.FC<Props> = ({ soundProfile, vibro, onShowToast, on
         createPortal(
           <MineFullscreen
             quality={quality}
+            save={fresh ? null : save}
+            onSave={(s) => {
+              if (writeSave(s)) setSave(s);
+              else onShowToast('Не хватает места, чтобы сохранить мир');
+            }}
             soundProfile={soundProfile}
             vibro={vibro}
             onShowToast={onShowToast}
@@ -166,6 +251,8 @@ export const MineGame: React.FC<Props> = ({ soundProfile, vibro, onShowToast, on
 
 interface FsProps {
   quality: Quality;
+  save: MineSave | null;
+  onSave: (s: MineSave) => void;
   soundProfile: SoundProfileType;
   vibro: boolean;
   onShowToast: (msg: string) => void;
@@ -190,20 +277,54 @@ const Glass: React.FC<{ className?: string; children: React.ReactNode }> = ({ cl
   <div className={`bg-slate-950/55 backdrop-blur-md border border-white/10 rounded-2xl shadow-lg ${className}`}>{children}</div>
 );
 
-const MineFullscreen: React.FC<FsProps> = ({ quality, soundProfile, vibro, onStat, onRunEnd, onClose }) => {
+const MineFullscreen: React.FC<FsProps> = ({ quality, save, onSave, soundProfile, vibro, onStat, onRunEnd, onClose }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasBox = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<MineEngine | null>(null);
   const [hud, setHud] = useState<HudState>(EMPTY_HUD);
   const [paused, setPaused] = useState(!isTouch());
   const [menu, setMenu] = useState(false);
+  const [craft, setCraft] = useState(false);
   const [dead, setDead] = useState(false);
   const [hurt, setHurt] = useState(0);
   const [error, setError] = useState('');
   const [feed, setFeed] = useState<{ id: number; block: number }[]>([]);
   const touch = useRef(isTouch()).current;
-  const cbRef = useRef({ onStat, onRunEnd, soundProfile, vibro });
-  cbRef.current = { onStat, onRunEnd, soundProfile, vibro };
+  const cbRef = useRef({ onStat, onRunEnd, onSave, soundProfile, vibro });
+  cbRef.current = { onStat, onRunEnd, onSave, soundProfile, vibro };
+  const saveNow = () => {
+    const eng = engineRef.current;
+    if (eng) cbRef.current.onSave(eng.getSave());
+  };
+
+  // автосохранение: раз в 15 секунд и когда приложение сворачивают
+  useEffect(() => {
+    const t = setInterval(saveNow, 15000);
+    const vis = () => {
+      if (document.visibilityState === 'hidden') saveNow();
+    };
+    document.addEventListener('visibilitychange', vis);
+    window.addEventListener('pagehide', saveNow);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', vis);
+      window.removeEventListener('pagehide', saveNow);
+    };
+  }, []);
+
+  const openCraft = () => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.setAction(false);
+    eng.pause(true);
+    if (document.pointerLockElement) document.exitPointerLock?.();
+    setCraft(true);
+  };
+  const closeCraft = () => {
+    setCraft(false);
+    engineRef.current?.pause(false);
+    if (!touch) engineRef.current?.requestLock();
+  };
 
   // пока игра открыта, страница под ней не прокручивается
   useEffect(() => {
@@ -239,13 +360,17 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, soundProfile, vibro, onSta
           else if (kind === 'kill') playSound('coin', p);
           else if (kind === 'hurt') playTone(90, 0.18, 0.05, 0, p);
           else if (kind === 'place') playTone(300, 0.05, 0.03, 0, p);
+          else if (kind === 'craft') playSound('levelup', p);
+          else if (kind === 'deny') playTone(130, 0.08, 0.03, 0, p);
         };
         try {
           const eng = new MineEngine(canvasBox.current, {
             seed: Math.floor(Math.random() * 1e9),
             touch,
             quality,
+            save,
             cb: {
+              onCraftKey: () => openCraftRef.current(),
               onHud: setHud,
               onOre: (block) => {
                 cbRef.current.onStat({ ores: 1 });
@@ -260,6 +385,7 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, soundProfile, vibro, onSta
               },
               onDeath: () => {
                 setDead(true);
+                cbRef.current.onSave(eng.getSave()); // погибший начнёт у входа и без рюкзака
                 cbRef.current.onRunEnd(eng.getRun().ores);
                 playSound('gameover', cbRef.current.soundProfile);
               },
@@ -281,6 +407,7 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, soundProfile, vibro, onSta
       const eng = engineRef.current;
       if (eng) {
         cbRef.current.onRunEnd(eng.getRun().ores);
+        cbRef.current.onSave(eng.getSave());
         eng.destroy();
       }
       engineRef.current = null;
@@ -289,6 +416,8 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, soundProfile, vibro, onSta
   }, []);
 
   const exit = () => onClose();
+  const openCraftRef = useRef(openCraft);
+  openCraftRef.current = craft ? closeCraft : openCraft; // E открывает и закрывает
 
   // ----- сенсорное управление -----
   const joy = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -354,7 +483,8 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, soundProfile, vibro, onSta
     right: 'calc(env(safe-area-inset-right, 0px) + 10px)',
     bottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)',
   };
-  const showMenu = (menu || (paused && !touch)) && !dead && !error && hud.loading >= 0.35;
+  const showMenu = (menu || (paused && !touch)) && !craft && !dead && !error && hud.loading >= 0.35;
+  const craftReady = canCraft(hud.tier, hud.inv);
   const fancy = quality === 'high' || quality === 'ultra';
 
   return (
@@ -427,6 +557,10 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, soundProfile, vibro, onSta
             </span>
             <span className="flex items-center gap-1 bg-white/10 rounded-lg px-1.5 py-0.5">⚔ {hud.kills}</span>
             <span className="flex items-center gap-1 bg-white/10 rounded-lg px-1.5 py-0.5">
+              <PickIcon tier={hud.tier} size={14} />
+              {PICKAXES[hud.tier]?.name}
+            </span>
+            <span className="flex items-center gap-1 bg-white/10 rounded-lg px-1.5 py-0.5">
               {hud.underground ? `▼ ${hud.depth} м` : '☀ поверхность'}
             </span>
           </div>
@@ -440,6 +574,21 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, soundProfile, vibro, onSta
             type="button"
             onPointerDown={(e) => {
               e.stopPropagation();
+              openCraft();
+            }}
+            className={`relative h-10 px-2.5 rounded-xl backdrop-blur-md border flex items-center gap-1.5 cursor-pointer text-xs font-black ${
+              craftReady ? 'bg-amber-400/30 border-amber-200 animate-pulse' : 'bg-slate-950/55 border-white/15'
+            }`}
+            aria-label="Крафт"
+          >
+            <PickIcon tier={Math.min(PICKAXES.length - 1, hud.tier + (craftReady ? 1 : 0))} size={20} />
+            {!touch ? 'Крафт (E)' : 'Крафт'}
+          </button>
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              saveNow();
               setMenu(true);
               engineRef.current?.setAction(false);
               engineRef.current?.pause(true);
@@ -613,6 +762,82 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, soundProfile, vibro, onSta
               Выйти из игры
             </button>
             {!touch && <div className="text-[11px] text-white/50">WASD — идти · мышь — смотреть · ЛКМ — копать/бить · ПКМ — блок · пробел — прыжок</div>}
+          </Glass>
+        </div>
+      )}
+
+      {/* крафт кирок */}
+      {craft && !dead && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/65 backdrop-blur-sm p-3" onPointerDown={(e) => e.stopPropagation()}>
+          <Glass className="p-4 w-[min(560px,94vw)] max-h-[92dvh] overflow-y-auto space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="text-lg font-black">🛠 Крафт кирок</div>
+              <button type="button" onClick={closeCraft} className="w-9 h-9 rounded-xl bg-white/10 font-black cursor-pointer" aria-label="Закрыть">
+                ✕
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {PICKAXES.map((pk, i) => {
+                const have = i <= hud.tier;
+                const next = i === hud.tier + 1;
+                const ok = next && craftReady;
+                return (
+                  <div
+                    key={pk.name}
+                    className={`rounded-2xl p-2.5 border text-left space-y-1.5 ${
+                      i === hud.tier ? 'border-emerald-300 bg-emerald-400/15' : next ? 'border-amber-200/60 bg-white/5' : 'border-white/10 bg-white/[0.03]'
+                    } ${!have && !next ? 'opacity-50' : ''}`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <PickIcon tier={i} size={28} />
+                      <div className="leading-tight">
+                        <div className="text-xs font-black">{pk.name}</div>
+                        <div className="text-[10px] text-white/60">
+                          копает ×{pk.speed} · урон {pk.dmg}
+                        </div>
+                      </div>
+                    </div>
+                    {i === hud.tier ? (
+                      <div className="text-[10px] font-bold text-emerald-300">✔ В руках</div>
+                    ) : have ? (
+                      <div className="text-[10px] text-white/50">Уже была</div>
+                    ) : (
+                      <>
+                        <div className="flex flex-wrap gap-1">
+                          {Object.entries(pk.cost).map(([b, n]) => {
+                            const got = hud.inv[Number(b)] || 0;
+                            return (
+                              <span
+                                key={b}
+                                className={`flex items-center gap-0.5 rounded-lg px-1 py-0.5 text-[10px] font-black ${got >= (n || 0) ? 'bg-emerald-500/25' : 'bg-rose-500/20'}`}
+                                title={BLOCKS[Number(b)]?.name}
+                              >
+                                <img src={blockIcon(Number(b))} alt="" className="w-4 h-4" />
+                                {Math.min(got, n || 0)}/{n}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        {next && (
+                          <button
+                            type="button"
+                            disabled={!ok}
+                            onClick={() => engineRef.current?.craftNext() && saveNow()}
+                            className={`w-full py-1.5 rounded-xl text-[11px] font-black ${ok ? 'bg-amber-400 text-slate-950 cursor-pointer' : 'bg-white/10 text-white/40'}`}
+                          >
+                            {ok ? 'Сделать' : 'Не хватает'}
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="text-[10px] text-white/50 leading-relaxed">
+              Дерево добывается из стволов деревьев на поверхности. Железо копается каменной киркой, золото — железной, рубины — золотой, кристаллы — рубиновой. После
+              смерти кирка остаётся, а рюкзак теряется. Мир сохраняется сам.
+            </div>
           </Glass>
         </div>
       )}

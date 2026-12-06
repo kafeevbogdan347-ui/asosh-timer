@@ -52,6 +52,36 @@ export const BLOCKS: Record<number, BlockInfo> = {
 };
 
 export const ORES = [B.COAL, B.IRON, B.GOLD, B.RUBY, B.CRYSTAL] as const;
+
+// Кирки: каждая следующая копает быстрее и бьёт сильнее. cost — что нужно для крафта
+export interface Pickaxe {
+  name: string;
+  color: string;
+  speed: number; // во сколько раз быстрее копает
+  dmg: number; // урон монстрам
+  cost: Partial<Record<number, number>>;
+}
+export const PICKAXES: Pickaxe[] = [
+  { name: 'Деревянная', color: '#a0703f', speed: 1, dmg: 2, cost: {} },
+  { name: 'Каменная', color: '#9aa0a8', speed: 1.5, dmg: 3, cost: { [B.STONE]: 10, [B.WOOD]: 3 } },
+  { name: 'Железная', color: '#e6e9ee', speed: 2, dmg: 4, cost: { [B.IRON]: 8, [B.WOOD]: 2 } },
+  { name: 'Золотая', color: '#ffd23f', speed: 2.6, dmg: 5, cost: { [B.GOLD]: 6, [B.IRON]: 3, [B.WOOD]: 2 } },
+  { name: 'Рубиновая', color: '#ff3b5c', speed: 3.2, dmg: 6, cost: { [B.RUBY]: 6, [B.GOLD]: 3, [B.WOOD]: 2 } },
+  { name: 'Кристальная', color: '#4ff0ff', speed: 4, dmg: 8, cost: { [B.CRYSTAL]: 5, [B.RUBY]: 3, [B.WOOD]: 2 } },
+];
+// Какая кирка нужна, чтобы добыть блок (номер в PICKAXES)
+export function needTier(block: number): number {
+  if (block === B.IRON) return 1;
+  if (block === B.GOLD) return 2;
+  if (block === B.RUBY) return 3;
+  if (block === B.CRYSTAL) return 4;
+  return 0;
+}
+export const canCraft = (tier: number, inv: Record<number, number>) => {
+  const next = PICKAXES[tier + 1];
+  if (!next) return false;
+  return Object.entries(next.cost).every(([b, n]) => (inv[Number(b)] || 0) >= (n || 0));
+};
 export const PLACEABLE = [B.DIRT, B.STONE, B.WOOD, B.SAND] as const;
 
 export const isSolid = (b: number) => b !== B.AIR;

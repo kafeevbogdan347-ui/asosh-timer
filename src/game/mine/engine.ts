@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { B, BLOCKS, CHUNK, Chunk, HEIGHT, ORES, PLACEABLE, generateChunk, getEntrance } from './world';
+import { B, BLOCKS, CHUNK, Chunk, HEIGHT, ORES, PICKAXES, PLACEABLE, canCraft, generateChunk, getEntrance, needTier } from './world';
 import { ATLAS_COLS, ATLAS_ROWS, buildAtlas, tileFor } from './textures';
 
 export const MAX_HP = 10;
@@ -16,7 +16,6 @@ const GRAVITY = 26;
 const JUMP_V = 8.4;
 const WALK = 4.6;
 const SPRINT = 6.6;
-const PICK_DMG = 2;
 const HIT_COOLDOWN = 0.42;
 const MAX_MOBS = 8;
 
@@ -31,6 +30,22 @@ export interface HudState {
   underground: boolean;
   depth: number;
   loading: number; // 0..1, пока строится мир вокруг
+  tier: number; // номер кирки в PICKAXES
+}
+
+// Сохранённый мир: зерно, все изменения блоков по чанкам и сам игрок
+export interface MineSave {
+  v: 1;
+  seed: number;
+  edits: Record<string, number[]>; // «cx,cz» → [индекс в чанке, блок, индекс, блок…]
+  pos: [number, number, number];
+  yaw: number;
+  pitch: number;
+  hp: number;
+  inv: Record<number, number>;
+  tier: number;
+  created: number;
+  saved: number;
 }
 
 export interface MineCallbacks {
@@ -40,7 +55,8 @@ export interface MineCallbacks {
   onHurt: (hp: number) => void;
   onDeath: () => void;
   onPauseChange: (paused: boolean) => void;
-  onSound: (kind: 'dig' | 'break' | 'pickup' | 'hit' | 'kill' | 'hurt' | 'place' | 'jump') => void;
+  onSound: (kind: 'dig' | 'break' | 'pickup' | 'hit' | 'kill' | 'hurt' | 'place' | 'jump' | 'craft' | 'deny') => void;
+  onCraftKey?: () => void; // нажали E — открыть крафт
 }
 
 type MobKind = 'slime' | 'brute';
@@ -214,6 +230,9 @@ export class MineEngine {
   private material: THREE.ShaderMaterial;
   private atlas: THREE.CanvasTexture;
   private chunks = new Map<string, Chunk>();
+  private edits = new Map<string, Map<number, number>>(); // что игрок выкопал и поставил
+  private created: number;
+  private tier = 0;
   private meshes = new Map<string, THREE.Mesh>();
   private radius: number;
   private q: (typeof QUALITY)[Quality];
@@ -270,10 +289,19 @@ export class MineEngine {
   private resizeObs: ResizeObserver;
   private cleanup: (() => void)[] = [];
 
-  constructor(container: HTMLElement, opts: { seed: number; touch: boolean; quality: Quality; cb: MineCallbacks }) {
+  constructor(container: HTMLElement, opts: { seed: number; touch: boolean; quality: Quality; cb: MineCallbacks; save?: MineSave | null }) {
     this.container = container;
     this.cb = opts.cb;
-    this.seed = opts.seed;
+    const save = opts.save && opts.save.v === 1 ? opts.save : null;
+    this.seed = save ? save.seed : opts.seed;
+    this.created = save ? save.created : Date.now();
+    if (save) {
+      for (const [k, arr] of Object.entries(save.edits || {})) {
+        const m = new Map<number, number>();
+        for (let i = 0; i + 1 < arr.length; i += 2) m.set(arr[i], arr[i + 1]);
+        this.edits.set(k, m);
+      }
+    }
     this.touch = opts.touch;
     this.q = QUALITY[opts.quality] || QUALITY.medium;
     // на телефоне «Ультра» видит чуть ближе, чтобы не перегреться
@@ -371,8 +399,9 @@ export class MineEngine {
     this.resize();
     this.bindInput();
 
-    // точка появления: травяной столб рядом с началом координат
+    // точка появления: у входа в пещеру, а в сохранённом мире — там, где остановились
     this.spawn();
+    if (save) this.restore(save);
   }
 
   // ---------- публичные методы для экрана ----------
@@ -430,6 +459,7 @@ export class MineEngine {
       // браузер не дал — играем без захвата мыши
     }
   }
+  // После смерти кирка остаётся, а рюкзак теряется
   respawn() {
     for (const m of this.mobs) this.removeMob(m);
     this.mobs = [];
@@ -446,6 +476,75 @@ export class MineEngine {
   }
   getRun() {
     return { ores: this.runOres, kills: this.runKills };
+  }
+
+  // ---------- крафт и сохранение ----------
+  get pickTier() {
+    return this.tier;
+  }
+  craftNext(): boolean {
+    if (!canCraft(this.tier, this.inv)) {
+      this.cb.onSound('deny');
+      return false;
+    }
+    const next = PICKAXES[this.tier + 1];
+    for (const [b, n] of Object.entries(next.cost)) this.inv[Number(b)] = (this.inv[Number(b)] || 0) - (n || 0);
+    this.tier++;
+    this.paintPickaxe();
+    this.cb.onSound('craft');
+    this.pushHud(true);
+    return true;
+  }
+  getSave(): MineSave {
+    const edits: Record<string, number[]> = {};
+    for (const [k, m] of this.edits) {
+      const arr: number[] = [];
+      for (const [i, b] of m) arr.push(i, b);
+      if (arr.length) edits[k] = arr;
+    }
+    const r = (n: number) => Math.round(n * 100) / 100;
+    return {
+      v: 1,
+      seed: this.seed,
+      edits,
+      // погибший начинает у входа в пещеру и без рюкзака — как после «Заново»
+      pos: this.dead ? [0, 0, 0] : [r(this.pos.x), r(this.pos.y), r(this.pos.z)],
+      yaw: r(this.yaw),
+      pitch: r(this.pitch),
+      hp: this.dead ? MAX_HP : this.hp,
+      inv: this.dead ? {} : { ...this.inv },
+      tier: this.tier,
+      created: this.created,
+      saved: Date.now(),
+    };
+  }
+  private restore(s: MineSave) {
+    this.tier = Math.max(0, Math.min(PICKAXES.length - 1, Math.floor(s.tier || 0)));
+    this.paintPickaxe();
+    this.hp = Math.max(1, Math.min(MAX_HP, Math.round(s.hp || MAX_HP)));
+    this.inv = {};
+    for (const [b, n] of Object.entries(s.inv || {})) if (Number(n) > 0) this.inv[Number(b)] = Math.floor(Number(n));
+    const [x, y, z] = s.pos || [];
+    if ([x, y, z].every((v) => Number.isFinite(v)) && y > 1 && y < HEIGHT) {
+      const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) this.chunkAt(cx + dx, cz + dz, true);
+      this.pos.set(x, y, z);
+      // если вдруг оказались внутри блока — поднимаемся вверх
+      let guard = 0;
+      while (this.collides(this.pos, PW, PH) && guard++ < HEIGHT) this.pos.y = Math.floor(this.pos.y) + 1.01;
+      this.yaw = Number(s.yaw) || 0;
+      this.pitch = Number(s.pitch) || 0;
+      this.streamChunks(1e9, 1);
+    }
+    this.spawnTimer = 10;
+    this.pushHud(true);
+  }
+  private paintPickaxe() {
+    const color = PICKAXES[this.tier]?.color || '#ccc';
+    this.pick.children.forEach((m, i) => {
+      if (i === 0) return; // рукоять деревянная
+      ((m as THREE.Mesh).material as THREE.MeshBasicMaterial).color.set(color);
+    });
   }
   destroy() {
     this.destroyed = true;
@@ -487,6 +586,12 @@ export class MineEngine {
     let c = this.chunks.get(k);
     if (!c && create) {
       c = generateChunk(cx, cz, this.seed);
+      const ed = this.edits.get(k);
+      if (ed) {
+        for (const [i, b] of ed) c.data[i] = b;
+        for (let z = 0; z < CHUNK; z++) for (let x = 0; x < CHUNK; x++) c.recalcTop(x, z);
+        c.findLamps();
+      }
       this.chunks.set(k, c);
     }
     return c;
@@ -512,6 +617,10 @@ export class MineEngine {
     const lx = x - cx * CHUNK, lz = z - cz * CHUNK;
     const old = c.get(lx, y, lz);
     c.set(lx, y, lz, b);
+    const ck = this.key(cx, cz);
+    let ed = this.edits.get(ck);
+    if (!ed) this.edits.set(ck, (ed = new Map()));
+    ed.set(Chunk.idx(lx, y, lz), b);
     c.recalcTop(lx, lz);
     const mark = (ax: number, az: number) => {
       const n = this.chunkAt(ax, az);
@@ -743,6 +852,7 @@ export class MineEngine {
       }
       const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
       if (n >= 0) this.select(PLACEABLE[n]);
+      if ((e.code === 'KeyE' || e.code === 'KeyC') && !this.dead) this.cb.onCraftKey?.();
     });
     on(window, 'keyup', (e: KeyboardEvent) => {
       this.keys.delete(e.code);
@@ -996,9 +1106,20 @@ export class MineEngine {
       this.crack.visible = false;
       return;
     }
+    // слабой киркой крепкую руду не взять
+    if (needTier(b) > this.tier) {
+      this.crack.visible = false;
+      this.mining = { key: '', t: 0 };
+      if (this.hitCd <= 0) {
+        this.hitCd = 0.6;
+        this.swing = 1;
+        this.cb.onSound('deny');
+      }
+      return;
+    }
     const k = `${hit.x},${hit.y},${hit.z}`;
     if (this.mining.key !== k) this.mining = { key: k, t: 0 };
-    this.mining.t += dt;
+    this.mining.t += dt * (PICKAXES[this.tier]?.speed || 1);
     if (this.swing <= 0.05) {
       this.swing = 1;
       this.cb.onSound('dig');
@@ -1161,7 +1282,7 @@ export class MineEngine {
   }
 
   private hitMob(m: Mob) {
-    m.hp -= PICK_DMG;
+    m.hp -= PICKAXES[this.tier]?.dmg || 2;
     m.hurt = 0.25;
     const dir = m.pos.clone().sub(this.pos).setY(0).normalize();
     m.vel.x = dir.x * 7;
@@ -1318,15 +1439,16 @@ export class MineEngine {
   private buildPickaxe(): THREE.Group {
     const g = new THREE.Group();
     const wood = new THREE.MeshBasicMaterial({ color: '#8a5a32', depthTest: false });
-    const metal = new THREE.MeshBasicMaterial({ color: '#c9d3dd', depthTest: false });
+    const metal = new THREE.MeshBasicMaterial({ color: PICKAXES[0].color, depthTest: false });
     const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.05), wood);
     handle.position.y = 0.05;
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.07, 0.07), metal);
     head.position.y = 0.3;
     const tipL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.06), metal);
     tipL.position.set(-0.2, 0.27, 0);
-    const tipR = tipL.clone();
-    tipR.position.x = 0.2;
+    const tipR = new THREE.Mesh(tipL.geometry, new THREE.MeshBasicMaterial({ color: PICKAXES[0].color, depthTest: false }));
+    tipR.position.set(0.2, 0.27, 0);
+    tipL.material = new THREE.MeshBasicMaterial({ color: PICKAXES[0].color, depthTest: false });
     for (const m of [handle, head, tipL, tipR]) {
       m.renderOrder = 20;
       g.add(m);
@@ -1350,7 +1472,14 @@ export class MineEngine {
       ores: this.runOres,
       kills: this.runKills,
       mining: info && this.mining.key ? Math.min(1, this.mining.t / info.hardness) : 0,
-      target: mob ? `${mob.kind === 'slime' ? 'Слизень' : 'Громила'} ${Math.max(0, mob.hp)}/${mob.maxHp} ❤` : info ? info.name : '',
+      target: mob
+        ? `${mob.kind === 'slime' ? 'Слизень' : 'Громила'} ${Math.max(0, mob.hp)}/${mob.maxHp} ❤`
+        : info
+          ? needTier(b) > this.tier
+            ? `${info.name} — нужна ${PICKAXES[needTier(b)].name.toLowerCase()} кирка`
+            : info.name
+          : '',
+      tier: this.tier,
       underground: this.underT > 0.5,
       depth: Math.max(0, Math.round(top - this.pos.y)),
       loading: this.loading,
