@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { SoundProfileType } from '../types';
 import { playSound, playTone, doVibro } from '../utils/audio';
-import type { HudState, MineEngine } from '../game/mine/engine';
+import type { HudState, MineEngine, Quality } from '../game/mine/engine';
 import { B, BLOCKS, ORES, PLACEABLE } from '../game/mine/world';
+import { blockIcon } from '../game/mine/textures';
 
 interface Props {
   soundProfile: SoundProfileType;
@@ -14,9 +16,23 @@ interface Props {
 
 const BEST_KEY = 'asosh_mine_best';
 const TOTAL_KEY = 'asosh_mine_total';
+const QUALITY_KEY = 'asosh_mine_quality';
 
 const isTouch = () =>
   typeof window !== 'undefined' && ((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window);
+
+const QUALITIES: { id: Quality; label: string; hint: string }[] = [
+  { id: 'low', label: 'Низкая', hint: 'для слабых телефонов' },
+  { id: 'medium', label: 'Средняя', hint: 'мягкие тени в углах' },
+  { id: 'high', label: 'Высокая', hint: 'небо, облака, свет грибов, листва качается' },
+  { id: 'ultra', label: 'Ультра', hint: 'всё + свечение руды, кино-цвета, дальний обзор' },
+];
+
+function loadQuality(): Quality {
+  const v = localStorage.getItem(QUALITY_KEY) as Quality | null;
+  if (v && QUALITIES.some((q) => q.id === v)) return v;
+  return isTouch() ? 'medium' : 'high';
+}
 
 function loadTotal(): { ores: number; kills: number } {
   try {
@@ -33,13 +49,27 @@ export const MineGame: React.FC<Props> = ({ soundProfile, vibro, onShowToast, on
   const [playing, setPlaying] = useState(false);
   const [best, setBest] = useState(() => Number(localStorage.getItem(BEST_KEY) || '0'));
   const [total, setTotal] = useState(loadTotal);
+  const [quality, setQuality] = useState<Quality>(loadQuality);
+
+  const pickQuality = (q: Quality) => {
+    setQuality(q);
+    try {
+      localStorage.setItem(QUALITY_KEY, q);
+    } catch {
+      // не запомнится
+    }
+  };
 
   return (
     <div className="p-4 bg-slate-900/90 rounded-3xl border border-emerald-400/30 space-y-3 text-center">
-      <div className="text-lg font-black text-emerald-300">⛏ Шахта</div>
+      <div className="flex items-center justify-center gap-2">
+        <img src={blockIcon(B.CRYSTAL)} alt="" className="w-8 h-8" style={{ imageRendering: 'pixelated' }} />
+        <div className="text-lg font-black text-emerald-300">Шахта</div>
+        <img src={blockIcon(B.GOLD)} alt="" className="w-8 h-8" style={{ imageRendering: 'pixelated' }} />
+      </div>
       <p className="text-xs text-white/70 leading-relaxed">
-        Огромный мир строится сам, пока ты идёшь. Копай вниз, ищи пещеры и собирай руду: уголь, железо, золото, рубины и кристаллы.
-        В тёмных пещерах живут монстры — бей их киркой! У тебя 10 ❤️.
+        Появляешься прямо у входа в пещеру. Спускайся вниз — там бесконечная пещера с колоннами, рудой и монстрами. Мир строится сам, пока ты идёшь. Собирай уголь,
+        железо, золото, рубины и кристаллы. У тебя 10 ❤️.
       </p>
       <div className="grid grid-cols-3 gap-2 text-xs">
         <div className="bg-white/5 rounded-2xl p-2">
@@ -55,6 +85,26 @@ export const MineGame: React.FC<Props> = ({ soundProfile, vibro, onShowToast, on
           <div className="text-lg font-black text-rose-300">{total.kills}</div>
         </div>
       </div>
+
+      <div className="text-left space-y-1.5">
+        <div className="text-[11px] font-bold text-white/60">Графика</div>
+        <div className="grid grid-cols-4 gap-1">
+          {QUALITIES.map((q) => (
+            <button
+              key={q.id}
+              type="button"
+              onClick={() => pickQuality(q.id)}
+              className={`py-2 rounded-xl text-[11px] font-bold border cursor-pointer ${
+                quality === q.id ? 'bg-emerald-400/25 border-emerald-300 text-white' : 'bg-white/5 border-white/10 text-white/60'
+              }`}
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
+        <div className="text-[10px] text-white/45">{QUALITIES.find((q) => q.id === quality)?.hint}</div>
+      </div>
+
       <button
         type="button"
         onClick={() => {
@@ -68,7 +118,8 @@ export const MineGame: React.FC<Props> = ({ soundProfile, vibro, onShowToast, on
       <div className="text-[11px] text-white/50 leading-relaxed text-left bg-white/5 rounded-2xl p-2">
         {isTouch() ? (
           <>
-            <b className="text-white/70">Телефон:</b> левый джойстик — идти, води пальцем справа — смотреть, ⛏ — копать и бить (держи), ⬆ — прыжок, 🧱 — поставить блок.
+            <b className="text-white/70">Телефон:</b> левый джойстик — идти, води пальцем по экрану — смотреть, кирка — копать и бить (держи), стрелка — прыжок, кубик —
+            поставить блок. Лучше держать телефон горизонтально.
           </>
         ) : (
           <>
@@ -77,40 +128,44 @@ export const MineGame: React.FC<Props> = ({ soundProfile, vibro, onShowToast, on
           </>
         )}
       </div>
-      {playing && (
-        <MineFullscreen
-          soundProfile={soundProfile}
-          vibro={vibro}
-          onShowToast={onShowToast}
-          onStat={(add) => {
-            onStat(add);
-            const t = loadTotal();
-            const next = { ores: t.ores + (add.ores || 0), kills: t.kills + (add.kills || 0) };
-            try {
-              localStorage.setItem(TOTAL_KEY, JSON.stringify(next));
-            } catch {
-              // без сохранения
-            }
-            setTotal(next);
-          }}
-          onRunEnd={(ores) => {
-            if (ores > Number(localStorage.getItem(BEST_KEY) || '0')) {
-              localStorage.setItem(BEST_KEY, String(ores));
-              setBest(ores);
-              if (ores > 0) onShowToast(`🏆 Новый рекорд в «Шахте»: ${ores} руды!`);
-            }
-          }}
-          onClose={() => {
-            setPlaying(false);
-            onExit?.();
-          }}
-        />
-      )}
+      {playing &&
+        createPortal(
+          <MineFullscreen
+            quality={quality}
+            soundProfile={soundProfile}
+            vibro={vibro}
+            onShowToast={onShowToast}
+            onStat={(add) => {
+              onStat(add);
+              const t = loadTotal();
+              const next = { ores: t.ores + (add.ores || 0), kills: t.kills + (add.kills || 0) };
+              try {
+                localStorage.setItem(TOTAL_KEY, JSON.stringify(next));
+              } catch {
+                // без сохранения
+              }
+              setTotal(next);
+            }}
+            onRunEnd={(ores) => {
+              if (ores > Number(localStorage.getItem(BEST_KEY) || '0')) {
+                localStorage.setItem(BEST_KEY, String(ores));
+                setBest(ores);
+                if (ores > 0) onShowToast(`🏆 Новый рекорд в «Шахте»: ${ores} руды!`);
+              }
+            }}
+            onClose={() => {
+              setPlaying(false);
+              onExit?.();
+            }}
+          />,
+          document.body
+        )}
     </div>
   );
 };
 
 interface FsProps {
+  quality: Quality;
   soundProfile: SoundProfileType;
   vibro: boolean;
   onShowToast: (msg: string) => void;
@@ -119,18 +174,45 @@ interface FsProps {
   onClose: () => void;
 }
 
-const MineFullscreen: React.FC<FsProps> = ({ soundProfile, vibro, onStat, onRunEnd, onClose }) => {
+// Пиксельное сердечко
+const HEART = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+const Heart: React.FC<{ full: boolean }> = ({ full }) => (
+  <svg width="17" height="15" viewBox="-0.5 -0.5 8 7" shapeRendering="crispEdges">
+    {HEART.flatMap((row, y) =>
+      row.split('').map((ch, x) =>
+        ch === 'X' ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={full ? (x === 1 && y === 1 ? '#ffc2cb' : '#ff3b4e') : '#3a2a31'} /> : null
+      )
+    )}
+  </svg>
+);
+
+const Glass: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => (
+  <div className={`bg-slate-950/55 backdrop-blur-md border border-white/10 rounded-2xl shadow-lg ${className}`}>{children}</div>
+);
+
+const MineFullscreen: React.FC<FsProps> = ({ quality, soundProfile, vibro, onStat, onRunEnd, onClose }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasBox = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<MineEngine | null>(null);
   const [hud, setHud] = useState<HudState>(EMPTY_HUD);
   const [paused, setPaused] = useState(!isTouch());
+  const [menu, setMenu] = useState(false);
   const [dead, setDead] = useState(false);
   const [hurt, setHurt] = useState(0);
   const [error, setError] = useState('');
+  const [feed, setFeed] = useState<{ id: number; block: number }[]>([]);
   const touch = useRef(isTouch()).current;
   const cbRef = useRef({ onStat, onRunEnd, soundProfile, vibro });
   cbRef.current = { onStat, onRunEnd, soundProfile, vibro };
+
+  // пока игра открыта, страница под ней не прокручивается
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
 
   // Запуск движка (three.js грузится отдельно, только когда открыли игру)
   useEffect(() => {
@@ -162,9 +244,15 @@ const MineFullscreen: React.FC<FsProps> = ({ soundProfile, vibro, onStat, onRunE
           const eng = new MineEngine(canvasBox.current, {
             seed: Math.floor(Math.random() * 1e9),
             touch,
+            quality,
             cb: {
               onHud: setHud,
-              onOre: () => cbRef.current.onStat({ ores: 1 }),
+              onOre: (block) => {
+                cbRef.current.onStat({ ores: 1 });
+                const id = Date.now() + Math.random();
+                setFeed((f) => [...f.slice(-3), { id, block }]);
+                setTimeout(() => setFeed((f) => f.filter((x) => x.id !== id)), 1800);
+              },
               onKill: () => cbRef.current.onStat({ kills: 1 }),
               onHurt: () => {
                 setHurt(Date.now());
@@ -184,7 +272,7 @@ const MineFullscreen: React.FC<FsProps> = ({ soundProfile, vibro, onStat, onRunE
           eng.start();
         } catch (e) {
           console.warn('mine engine:', e);
-          setError('Не получилось запустить 3D. Возможно, браузер не поддерживает WebGL.');
+          setError('Не получилось запустить 3D. Возможно, браузер не поддерживает WebGL. Попробуй графику «Низкая».');
         }
       })
       .catch(() => setError('Не загрузилась игра. Проверь интернет и попробуй ещё раз.'));
@@ -200,9 +288,7 @@ const MineFullscreen: React.FC<FsProps> = ({ soundProfile, vibro, onStat, onRunE
     };
   }, []);
 
-  const exit = () => {
-    onClose();
-  };
+  const exit = () => onClose();
 
   // ----- сенсорное управление -----
   const joy = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -218,7 +304,7 @@ const MineFullscreen: React.FC<FsProps> = ({ soundProfile, vibro, onStat, onRunE
     const j = joy.current;
     if (!j || j.id !== e.pointerId) return;
     let dx = e.clientX - j.x, dy = e.clientY - j.y;
-    const R = 55, d = Math.hypot(dx, dy);
+    const R = 50, d = Math.hypot(dx, dy);
     if (d > R) {
       dx = (dx / d) * R;
       dy = (dy / d) * R;
@@ -262,9 +348,21 @@ const MineFullscreen: React.FC<FsProps> = ({ soundProfile, vibro, onStat, onRunE
 
   const hurtActive = Date.now() - hurt < 350;
   const ores = ORES.filter((o) => (hud.inv[o] || 0) > 0);
+  const safe = {
+    top: 'calc(env(safe-area-inset-top, 0px) + 8px)',
+    left: 'calc(env(safe-area-inset-left, 0px) + 10px)',
+    right: 'calc(env(safe-area-inset-right, 0px) + 10px)',
+    bottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)',
+  };
+  const showMenu = (menu || (paused && !touch)) && !dead && !error && hud.loading >= 0.35;
+  const fancy = quality === 'high' || quality === 'ultra';
 
   return (
-    <div ref={rootRef} className="fixed inset-0 z-[300] bg-black select-none overflow-hidden" style={{ touchAction: 'none' }}>
+    <div
+      ref={rootRef}
+      className="fixed inset-0 bg-black select-none overflow-hidden text-white"
+      style={{ touchAction: 'none', zIndex: 2147483000, width: '100vw', height: '100dvh', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
+    >
       <div ref={canvasBox} className="absolute inset-0" />
 
       {/* слой для взгляда (на телефоне) и клика для захвата мыши (на компьютере) */}
@@ -278,203 +376,283 @@ const MineFullscreen: React.FC<FsProps> = ({ soundProfile, vibro, onStat, onRunE
         style={{ pointerEvents: touch || paused ? 'auto' : 'none' }}
       />
 
-      {/* красная вспышка при уроне */}
+      {/* виньетка и вспышка урона */}
+      {fancy && <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.45) 100%)' }} />}
       <div
         className="absolute inset-0 pointer-events-none transition-opacity duration-300"
-        style={{ boxShadow: 'inset 0 0 120px 40px rgba(255,0,0,0.6)', opacity: hurtActive ? 1 : hud.hp <= 3 ? 0.35 : 0 }}
+        style={{ boxShadow: 'inset 0 0 140px 50px rgba(220,0,30,0.65)', opacity: hurtActive ? 1 : hud.hp <= 3 ? 0.4 : 0 }}
       />
 
       {/* прицел и прогресс копания */}
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-        <svg width="44" height="44" viewBox="0 0 44 44">
-          <path d="M22 15v14M15 22h14" stroke="white" strokeWidth="2" opacity="0.85" />
+        <svg width="48" height="48" viewBox="0 0 48 48">
+          <circle cx="24" cy="24" r="2.2" fill="white" opacity="0.9" />
+          <path d="M24 13v6M24 29v6M13 24h6M29 24h6" stroke="white" strokeWidth="2" strokeLinecap="round" opacity="0.75" />
           {hud.mining > 0 && (
-            <circle
-              cx="22"
-              cy="22"
-              r="17"
-              fill="none"
-              stroke="#ffd23f"
-              strokeWidth="3"
-              strokeDasharray={`${hud.mining * 107} 107`}
-              transform="rotate(-90 22 22)"
-            />
+            <>
+              <circle cx="24" cy="24" r="18" fill="none" stroke="rgba(0,0,0,0.35)" strokeWidth="4" />
+              <circle
+                cx="24"
+                cy="24"
+                r="18"
+                fill="none"
+                stroke="#ffd23f"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeDasharray={`${hud.mining * 113} 113`}
+                transform="rotate(-90 24 24)"
+              />
+            </>
           )}
         </svg>
       </div>
       {hud.target && (
-        <div className="absolute left-1/2 top-[58%] -translate-x-1/2 text-[11px] font-bold text-white/80 bg-black/40 px-2 py-0.5 rounded-lg pointer-events-none">
-          {hud.target}
+        <div className="absolute left-1/2 top-[57%] -translate-x-1/2 pointer-events-none">
+          <Glass className="px-3 py-1 text-[12px] font-bold !rounded-xl">{hud.target}</Glass>
         </div>
       )}
 
-      {/* верхняя панель: здоровье, счёт, выход */}
-      <div className="absolute top-2 left-2 right-2 flex items-start justify-between gap-2 pointer-events-none">
-        <div className="space-y-1">
-          <div className="flex gap-0.5 text-base leading-none drop-shadow">
+      {/* слева сверху: здоровье и счёт */}
+      <div className="absolute pointer-events-none" style={{ top: safe.top, left: safe.left }}>
+        <Glass className="px-2.5 py-2 space-y-1.5">
+          <div className="flex gap-[2px]">
             {Array.from({ length: 10 }, (_, i) => (
-              <span key={i} style={{ opacity: i < hud.hp ? 1 : 0.22 }}>
-                ❤️
-              </span>
+              <Heart key={i} full={i < hud.hp} />
             ))}
           </div>
-          <div className="flex flex-wrap gap-1 text-[11px] font-bold text-white">
-            <span className="bg-black/50 px-2 py-0.5 rounded-lg">⛏ {hud.ores}</span>
-            <span className="bg-black/50 px-2 py-0.5 rounded-lg">⚔️ {hud.kills}</span>
-            <span className="bg-black/50 px-2 py-0.5 rounded-lg">{hud.underground ? `🕳 глубина ${hud.depth}` : '🌤 поверхность'}</span>
+          <div className="flex gap-1.5 text-[11px] font-bold">
+            <span className="flex items-center gap-1 bg-white/10 rounded-lg px-1.5 py-0.5">
+              <img src={blockIcon(B.IRON)} alt="" className="w-4 h-4" />
+              {hud.ores}
+            </span>
+            <span className="flex items-center gap-1 bg-white/10 rounded-lg px-1.5 py-0.5">⚔ {hud.kills}</span>
+            <span className="flex items-center gap-1 bg-white/10 rounded-lg px-1.5 py-0.5">
+              {hud.underground ? `▼ ${hud.depth} м` : '☀ поверхность'}
+            </span>
           </div>
-          {ores.length > 0 && (
-            <div className="flex flex-wrap gap-1 text-[11px] font-bold">
-              {ores.map((o) => (
-                <span key={o} className="bg-black/50 px-1.5 py-0.5 rounded-lg flex items-center gap-1 text-white">
-                  <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: BLOCKS[o].color }} />
-                  {BLOCKS[o].name} {hud.inv[o]}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={exit}
-          className="pointer-events-auto bg-black/60 border border-white/20 text-white font-bold text-xs px-3 py-2 rounded-xl cursor-pointer"
-        >
-          ✕ Выйти
-        </button>
+        </Glass>
       </div>
 
-      {/* блоки для строительства */}
-      <div className={`absolute left-1/2 -translate-x-1/2 flex gap-1 ${touch ? 'bottom-2' : 'bottom-3'}`}>
-        {PLACEABLE.map((b, i) => (
+      {/* справа сверху: пауза, выход и найденная руда */}
+      <div className="absolute flex flex-col items-end gap-2" style={{ top: safe.top, right: safe.right }}>
+        <div className="flex gap-1.5">
           <button
-            key={b}
             type="button"
             onPointerDown={(e) => {
               e.stopPropagation();
-              engineRef.current?.select(b);
+              setMenu(true);
+              engineRef.current?.setAction(false);
+              engineRef.current?.pause(true);
             }}
-            className={`w-11 h-11 rounded-lg border-2 relative cursor-pointer ${hud.selected === b ? 'border-white' : 'border-white/20'}`}
-            style={{ background: BLOCKS[b].color }}
-            title={BLOCKS[b].name}
+            className="w-10 h-10 rounded-xl bg-slate-950/55 backdrop-blur-md border border-white/15 flex items-center justify-center cursor-pointer"
+            aria-label="Пауза"
           >
-            {!touch && <span className="absolute top-0 left-1 text-[9px] font-bold text-white/80">{i + 1}</span>}
-            <span className="absolute bottom-0 right-1 text-[11px] font-black text-white drop-shadow">{hud.inv[b] || 0}</span>
+            <svg width="16" height="16" viewBox="0 0 16 16">
+              <rect x="3" y="2" width="3.5" height="12" rx="1" fill="white" />
+              <rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="white" />
+            </svg>
           </button>
+        </div>
+        {ores.length > 0 && (
+          <Glass className="p-1.5 flex flex-col gap-1 pointer-events-none">
+            {ores.map((o) => (
+              <div key={o} className="flex items-center gap-1.5 text-[11px] font-black pr-1">
+                <img src={blockIcon(o)} alt="" className="w-6 h-6" />
+                <span>{hud.inv[o]}</span>
+              </div>
+            ))}
+          </Glass>
+        )}
+      </div>
+
+      {/* лента находок */}
+      <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px)' }}>
+        {feed.map((f) => (
+          <div key={f.id} className="flex items-center gap-1.5 text-[12px] font-black bg-black/45 rounded-xl px-2 py-0.5 animate-pulse">
+            <img src={blockIcon(f.block)} alt="" className="w-5 h-5" />+1 {BLOCKS[f.block]?.name}
+          </div>
         ))}
+      </div>
+
+      {/* панель блоков */}
+      <div className="absolute left-1/2 -translate-x-1/2" style={{ bottom: safe.bottom }}>
+        <Glass className="p-1.5 flex gap-1.5">
+          {PLACEABLE.map((b, i) => {
+            const sel = hud.selected === b;
+            const n = hud.inv[b] || 0;
+            return (
+              <button
+                key={b}
+                type="button"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  engineRef.current?.select(b);
+                }}
+                className={`w-12 h-12 rounded-xl relative cursor-pointer flex items-center justify-center transition-transform ${
+                  sel ? 'bg-white/25 ring-2 ring-white -translate-y-1' : 'bg-white/5'
+                }`}
+                title={BLOCKS[b].name}
+              >
+                <img src={blockIcon(b)} alt="" className="w-9 h-9" style={{ opacity: n > 0 ? 1 : 0.35 }} />
+                {!touch && <span className="absolute top-0 left-1 text-[9px] font-bold text-white/70">{i + 1}</span>}
+                <span className="absolute bottom-0 right-1 text-[11px] font-black drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">{n}</span>
+              </button>
+            );
+          })}
+        </Glass>
       </div>
 
       {/* сенсорные кнопки */}
       {touch && !dead && (
         <>
           <div
-            className="absolute left-0 bottom-0 w-[42%] h-[60%]"
+            className="absolute left-0 bottom-0 w-[40%] h-[65%]"
             onPointerDown={onJoyDown}
             onPointerMove={onJoyMove}
             onPointerUp={onJoyUp}
             onPointerCancel={onJoyUp}
           >
             {!knob && (
-              <div className="absolute left-8 bottom-10 w-28 h-28 rounded-full border-2 border-white/25 bg-white/5 pointer-events-none" />
+              <div
+                className="absolute w-28 h-28 rounded-full border-2 border-white/20 bg-white/5 pointer-events-none flex items-center justify-center"
+                style={{ left: 'calc(env(safe-area-inset-left, 0px) + 28px)', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)' }}
+              >
+                <div className="w-11 h-11 rounded-full bg-white/25" />
+              </div>
             )}
           </div>
           {knob && (
             <div className="fixed pointer-events-none" style={{ left: knob.x - 56, top: knob.y - 56 }}>
               <div className="w-28 h-28 rounded-full border-2 border-white/30 bg-white/10" />
-              <div
-                className="absolute w-12 h-12 rounded-full bg-white/50"
-                style={{ left: 32 + knob.dx, top: 32 + knob.dy }}
-              />
+              <div className="absolute w-11 h-11 rounded-full bg-white/55 shadow" style={{ left: 34 + knob.dx, top: 34 + knob.dy }} />
             </div>
           )}
-          <div className="absolute right-3 bottom-4 flex flex-col items-end gap-3">
-            <button
-              type="button"
-              {...hold((on) => engineRef.current?.setJump(on))}
-              className="w-16 h-16 rounded-full bg-white/15 border-2 border-white/40 text-2xl text-white"
-            >
-              ⬆
-            </button>
-            <div className="flex gap-3 items-end">
+          <div className="absolute flex items-end gap-3" style={{ right: safe.right, bottom: safe.bottom }}>
+            <div className="flex flex-col items-center gap-3">
+              <button
+                type="button"
+                {...hold((on) => engineRef.current?.setJump(on))}
+                className="w-14 h-14 rounded-full bg-slate-950/45 backdrop-blur border-2 border-white/30 flex items-center justify-center active:bg-white/30"
+                aria-label="Прыжок"
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24">
+                  <path d="M12 4l7 8h-4.5v8h-5v-8H5z" fill="white" />
+                </svg>
+              </button>
               <button
                 type="button"
                 onPointerDown={(e) => {
                   e.stopPropagation();
                   engineRef.current?.place();
                 }}
-                className="w-14 h-14 rounded-full bg-white/15 border-2 border-white/40 text-xl"
+                className="w-14 h-14 rounded-full bg-slate-950/45 backdrop-blur border-2 border-white/30 flex items-center justify-center active:bg-white/30"
+                aria-label="Поставить блок"
               >
-                🧱
-              </button>
-              <button
-                type="button"
-                {...hold((on) => engineRef.current?.setAction(on))}
-                className="w-20 h-20 rounded-full bg-amber-400/30 border-2 border-amber-200/70 text-3xl"
-              >
-                ⛏
+                <img src={blockIcon(hud.selected)} alt="" className="w-8 h-8" />
               </button>
             </div>
+            <button
+              type="button"
+              {...hold((on) => engineRef.current?.setAction(on))}
+              className="w-[84px] h-[84px] rounded-full bg-amber-400/25 backdrop-blur border-2 border-amber-200/70 flex items-center justify-center active:bg-amber-400/50"
+              aria-label="Копать и бить"
+            >
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" strokeLinecap="round">
+                <path d="M4 8C8 4 14.5 3.4 19.5 5.8 17 5.1 13 6 9.6 9" stroke="#e8eef5" strokeWidth="2.4" />
+                <path d="M11.5 10.5L20 20" stroke="#b07a46" strokeWidth="2.8" />
+              </svg>
+            </button>
           </div>
         </>
       )}
 
       {/* загрузка мира */}
       {hud.loading < 0.35 && !error && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/80 text-white font-bold">
-          Строим мир… {Math.round(hud.loading * 100)}%
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/85">
+          <img src={blockIcon(B.GRASS)} alt="" className="w-14 h-14 animate-bounce" />
+          <div className="font-bold">Строим мир… {Math.round(hud.loading * 100)}%</div>
         </div>
       )}
 
-      {/* пауза (компьютер) */}
-      {paused && !dead && !error && hud.loading >= 0.35 && (
+      {/* пауза и меню */}
+      {showMenu && (
         <div
-          className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/55 text-white cursor-pointer"
-          onPointerDown={() => engineRef.current?.requestLock()}
+          className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          onPointerDown={() => {
+            if (!touch) engineRef.current?.requestLock();
+          }}
         >
-          <div className="text-2xl font-black">⛏ Шахта</div>
-          <div className="text-sm font-bold">Кликни, чтобы играть</div>
-          <div className="text-xs text-white/60 text-center max-w-sm px-4">
-            WASD — идти · мышь — смотреть · ЛКМ — копать/бить · ПКМ — поставить блок · пробел — прыжок · Esc — пауза
-          </div>
-          <button
-            type="button"
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              exit();
-            }}
-            className="mt-2 text-xs underline text-white/70 cursor-pointer"
-          >
-            Выйти из игры
-          </button>
+          <Glass className="p-5 w-[min(340px,86vw)] space-y-3 text-center">
+            <div className="flex items-center justify-center gap-2">
+              <img src={blockIcon(B.RUBY)} alt="" className="w-8 h-8" />
+              <div className="text-xl font-black">Пауза</div>
+            </div>
+            <div className="text-xs text-white/70">
+              Руды за эту жизнь: <b className="text-amber-300">{hud.ores}</b> · монстров: <b className="text-rose-300">{hud.kills}</b>
+            </div>
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                setMenu(false);
+                engineRef.current?.pause(false);
+                if (!touch) engineRef.current?.requestLock();
+              }}
+              className="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-black cursor-pointer"
+            >
+              ▶ Продолжить
+            </button>
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                exit();
+              }}
+              className="w-full py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold cursor-pointer"
+            >
+              Выйти из игры
+            </button>
+            {!touch && <div className="text-[11px] text-white/50">WASD — идти · мышь — смотреть · ЛКМ — копать/бить · ПКМ — блок · пробел — прыжок</div>}
+          </Glass>
         </div>
       )}
 
       {/* смерть */}
       {dead && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-red-950/80 text-white">
-          <div className="text-3xl font-black">💀 Ты погиб</div>
-          <div className="text-sm">
-            Руды собрано: <b>{hud.ores}</b> · Монстров побеждено: <b>{hud.kills}</b>
-          </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setDead(false);
-                engineRef.current?.respawn();
-              }}
-              className="px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black cursor-pointer"
-            >
-              Заново
-            </button>
-            <button type="button" onClick={exit} className="px-5 py-2.5 rounded-xl bg-white/15 font-bold cursor-pointer">
-              Выйти
-            </button>
-          </div>
+        <div className="absolute inset-0 flex items-center justify-center bg-red-950/75 backdrop-blur-sm">
+          <Glass className="p-6 w-[min(360px,88vw)] space-y-3 text-center">
+            <div className="text-3xl font-black">Ты погиб</div>
+            <div className="flex justify-center gap-4 text-sm">
+              <div>
+                <div className="text-2xl font-black text-amber-300">{hud.ores}</div>
+                <div className="text-white/60 text-xs">руды</div>
+              </div>
+              <div>
+                <div className="text-2xl font-black text-rose-300">{hud.kills}</div>
+                <div className="text-white/60 text-xs">монстров</div>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setDead(false);
+                  engineRef.current?.respawn();
+                }}
+                className="flex-1 py-3 rounded-xl bg-emerald-500 text-slate-950 font-black cursor-pointer"
+              >
+                Заново
+              </button>
+              <button type="button" onClick={exit} className="flex-1 py-3 rounded-xl bg-white/10 border border-white/15 font-bold cursor-pointer">
+                Выйти
+              </button>
+            </div>
+          </Glass>
         </div>
       )}
 
       {error && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black text-white p-6 text-center">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black p-6 text-center">
           <div className="text-sm">{error}</div>
           <button type="button" onClick={exit} className="px-5 py-2.5 rounded-xl bg-white/15 font-bold cursor-pointer">
             Назад

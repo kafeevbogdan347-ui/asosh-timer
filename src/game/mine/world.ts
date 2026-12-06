@@ -119,6 +119,15 @@ export class Chunk {
   set(x: number, y: number, z: number, b: number) {
     this.data[Chunk.idx(x, y, z)] = b;
   }
+  lamps: number[] = []; // светогрибы в чанке: x, y, z подряд
+  findLamps() {
+    this.lamps = [];
+    for (let i = 0; i < this.data.length; i++)
+      if (this.data[i] === B.LAMP) {
+        const x = i % CHUNK, z = Math.floor(i / CHUNK) % CHUNK, y = Math.floor(i / (CHUNK * CHUNK));
+        this.lamps.push(x, y, z);
+      }
+  }
   recalcTop(x: number, z: number) {
     let y = HEIGHT - 1;
     while (y > 0 && passesSky(this.get(x, y, z))) y--;
@@ -132,9 +141,59 @@ export function terrainHeight(x: number, z: number, seed: number): number {
   return Math.max(20, Math.min(HEIGHT - 12, Math.round(36 + base * 8 + hills)));
 }
 
+// Бесконечная пещера на глубине: огромный зал под всем миром, с колоннами, сталактитами и неровным полом
+export const DEEP_FLOOR = 5;
+export const DEEP_CEIL = 16;
+function deepCave(x: number, y: number, z: number, seed: number): boolean {
+  if (y < 3 || y > DEEP_CEIL + 5) return false;
+  const floor = DEEP_FLOOR + Math.round(noise2(x / 22, z / 22, seed + 61) * 2);
+  const ceil = DEEP_CEIL + Math.round(noise2(x / 30 + 7, z / 30, seed + 62) * 3);
+  if (y <= floor || y > ceil) return false;
+  // колонны от пола до потолка
+  if (noise2(x / 6, z / 6, seed + 63) > 0.62) return false;
+  // сталактиты свисают с потолка
+  const drip = Math.max(0, noise2(x / 3, z / 3, seed + 64) - 0.45) * 12;
+  if (y > ceil - drip) return false;
+  return true;
+}
+
+// Точка появления и вход в пещеру: спуск-тоннель на восток (+x) от игрока до бесконечной пещеры
+export interface Entrance {
+  x: number; // где стоит игрок
+  z: number;
+  h: number; // высота поверхности в начале спуска
+  len: number; // длина спуска по x
+}
+const entranceCache = new Map<number, Entrance>();
+export function getEntrance(seed: number): Entrance {
+  const cached = entranceCache.get(seed);
+  if (cached) return cached;
+  let x = 8, z = 8;
+  for (let i = 0; i < 60; i++) {
+    const h = terrainHeight(x, z, seed);
+    // ровное место на суше, не на песке
+    if (h > 31 && Math.abs(terrainHeight(x + 6, z, seed) - h) <= 2) break;
+    x += 7;
+    z += 3;
+  }
+  const h = terrainHeight(x + 1, z, seed);
+  const e = { x, z, h, len: 2 * (h - (DEEP_FLOOR + 3)) + 4 };
+  entranceCache.set(seed, e);
+  return e;
+}
+// Пол спуска на шаге t (t = 0 — у игрока): каждые 2 блока вниз на 1
+const rampFloor = (e: Entrance, t: number) => e.h - Math.floor(t / 2);
+function inRamp(e: Entrance, x: number, y: number, z: number): boolean {
+  const t = x - (e.x + 1);
+  if (t < 1 || t > e.len || Math.abs(z - e.z) > 1) return false;
+  const f = rampFloor(e, t);
+  return y > f && y <= f + 4;
+}
+
 // Есть ли пещера в точке: «червоточины» (тоннели) и большие залы глубже
 function isCave(x: number, y: number, z: number, h: number, seed: number): boolean {
   if (y <= 2) return false;
+  if (deepCave(x, y, z, seed)) return true;
   const a = noise3(x / 22, y / 14, z / 22, seed + 101);
   const b = noise3(x / 22, y / 14, z / 22, seed + 202);
   const tunnel = a * a + b * b < 0.018 * (y < h - 6 ? 1.4 : 0.8);
@@ -162,6 +221,7 @@ function pickOre(x: number, y: number, z: number, h: number, seed: number): numb
 export function generateChunk(cx: number, cz: number, seed: number): Chunk {
   const c = new Chunk(cx, cz);
   const ox = cx * CHUNK, oz = cz * CHUNK;
+  const ent = getEntrance(seed);
   for (let z = 0; z < CHUNK; z++) {
     for (let x = 0; x < CHUNK; x++) {
       const wx = ox + x, wz = oz + z;
@@ -175,7 +235,7 @@ export function generateChunk(cx: number, cz: number, seed: number): Chunk {
         else if (y > h - 4) b = sandy ? B.SAND : B.DIRT;
         else if (y < 14) b = B.DEEP;
         else b = B.STONE;
-        if (b !== B.BEDROCK && isCave(wx, y, wz, h, seed)) b = B.AIR;
+        if (b !== B.BEDROCK && (isCave(wx, y, wz, h, seed) || inRamp(ent, wx, y, wz))) b = B.AIR;
         else if (b === B.STONE || b === B.DEEP) {
           const ore = pickOre(wx, y, wz, h, seed);
           if (ore) b = ore;
@@ -196,6 +256,7 @@ export function generateChunk(cx: number, cz: number, seed: number): Chunk {
     for (let tx = -2; tx < CHUNK + 2; tx++) {
       const wx = ox + tx, wz = oz + tz;
       if (hash3(wx, 1, wz, seed + 808) > 0.012) continue;
+      if (Math.abs(wz - ent.z) <= 4 && wx >= ent.x - 4 && wx <= ent.x + ent.len + 4) continue; // не на входе в пещеру
       const h = terrainHeight(wx, wz, seed);
       if (h <= 30 && fbm2(wx / 40 + 50, wz / 40, seed + 9, 2) > 0.1) continue; // на песке не растут
       if (isCave(wx, h, wz, h, seed)) continue;
@@ -215,6 +276,14 @@ export function generateChunk(cx: number, cz: number, seed: number): Chunk {
       for (let y = 1; y <= trunk; y++) put(tx, h + y, tz, B.WOOD, true);
     }
   }
+  // светогрибы в стенах спуска, чтобы было видно дорогу вниз
+  for (let t = 6; t <= ent.len; t += 6) {
+    const wx = ent.x + 1 + t - ox;
+    const wz = ent.z + (t % 12 === 0 ? 2 : -2) - oz;
+    const y = rampFloor(ent, t) + 3;
+    if (wx >= 0 && wx < CHUNK && wz >= 0 && wz < CHUNK && y > 0 && y < HEIGHT && c.get(wx, y, wz) !== B.AIR) c.set(wx, y, wz, B.LAMP);
+  }
   for (let z = 0; z < CHUNK; z++) for (let x = 0; x < CHUNK; x++) c.recalcTop(x, z);
+  c.findLamps();
   return c;
 }

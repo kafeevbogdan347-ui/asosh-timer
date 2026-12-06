@@ -173,3 +173,33 @@ export function buildAtlas(): HTMLCanvasElement {
   ctx.putImageData(img, 0, 0);
   return cv;
 }
+
+// Объёмная иконка блока для интерфейса (кубик в изометрии), картинкой data:URL
+let atlasForIcons: HTMLCanvasElement | null = null;
+const iconCache = new Map<number, string>();
+export function blockIcon(block: number): string {
+  const hit = iconCache.get(block);
+  if (hit) return hit;
+  if (!atlasForIcons) atlasForIcons = buildAtlas();
+  const cv = document.createElement('canvas');
+  cv.width = 48;
+  cv.height = 50;
+  const ctx = cv.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  const draw = (tile: number, m: [number, number, number, number, number, number], shade: number) => {
+    const sx = (tile % ATLAS_COLS) * TILE, sy = Math.floor(tile / ATLAS_COLS) * TILE;
+    ctx.setTransform(...m);
+    ctx.drawImage(atlasForIcons!, sx, sy, TILE, TILE, 0, 0, TILE, TILE);
+    if (shade > 0) {
+      ctx.fillStyle = `rgba(0,0,0,${shade})`;
+      ctx.fillRect(0, 0, TILE, TILE);
+    }
+  };
+  const k = 1 / TILE;
+  draw(tileFor(block, 2), [20 * k, -10 * k, 20 * k, 10 * k, 4, 14], 0);
+  draw(tileFor(block, 0), [20 * k, 10 * k, 0, 24 * k, 4, 14], 0.2);
+  draw(tileFor(block, 4), [20 * k, -10 * k, 0, 24 * k, 24, 24], 0.38);
+  const url = cv.toDataURL();
+  iconCache.set(block, url);
+  return url;
+}
