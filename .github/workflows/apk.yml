@@ -6,6 +6,8 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+  # Вызывается из release.yml при смене версии в main
+  workflow_call:
 
 permissions:
   contents: write
