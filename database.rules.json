@@ -770,6 +770,49 @@
           }
         }
       }
+    },
+    "asosh_games": {
+      "$game": {
+        ".read": "auth != null",
+        ".indexOn": [
+          "best",
+          "ores",
+          "kills",
+          "sec"
+        ],
+        ".validate": "$game.matches(/^(mine|runner|mult|g2048|duel|snake|flappy|plane|math|tictactoe|memory|reaction)$/)",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('asosh_config').child('lockdown').val() !== true && root.child('asosh_users').child($uid).exists()",
+          ".validate": "newData.hasChildren(['nick', 'avatar', 't'])",
+          "nick": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+          },
+          "avatar": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "cls": {
+            ".validate": "newData.isString() && newData.val().length <= 4"
+          },
+          "best": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000 && newData.val() % 1 === 0"
+          },
+          "sec": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && ((!data.exists() && newData.val() <= 600) || (data.exists() && newData.val() >= data.val() && newData.val() - data.val() <= 600))"
+          },
+          "ores": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && ((!data.exists() && newData.val() <= 5000) || (data.exists() && newData.val() >= data.val() && newData.val() - data.val() <= 5000))"
+          },
+          "kills": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && ((!data.exists() && newData.val() <= 500) || (data.exists() && newData.val() >= data.val() && newData.val() - data.val() <= 500))"
+          },
+          "t": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 60000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }
