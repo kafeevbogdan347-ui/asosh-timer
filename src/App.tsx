@@ -387,6 +387,7 @@ export default function App() {
       return 'maintenance';
     }
     if (!registered) return 'onboarding';
+    if (getLocalAccount()?.role === 'parent') return 'diary'; // родитель начинает с дневника ребёнка, а не с экрана ученика
     if (!cls) return 'select';
     return 'main';
   });
@@ -398,7 +399,7 @@ export default function App() {
     } else if (!cls) {
       setCurrentScreen('select');
     } else {
-      setCurrentScreen('main');
+      setCurrentScreen(account?.role === 'parent' ? 'diary' : 'main');
     }
   };
 
@@ -547,7 +548,10 @@ export default function App() {
 
   // История браузера: [guard] → [корневой экран] → [вложенный экран].
   // Без отдельной записи для вложенного экрана «Назад» на Android закрывал PWA вместо возврата на главную.
-  const isRootScreen = (s: ScreenId) => s === 'main' || s === 'select' || s === 'onboarding' || s === 'maintenance';
+  // У родителя «домой» — дневник ребёнка, у остальных — главная
+  const isParentRole = account?.role === 'parent';
+  const homeScreen: ScreenId = isParentRole ? 'diary' : 'main';
+  const isRootScreen = (s: ScreenId) => s === homeScreen || s === 'select' || s === 'onboarding' || s === 'maintenance';
 
   useEffect(() => {
     if (!window.history.state?.screen) {
@@ -596,8 +600,8 @@ export default function App() {
           setCurrentScreen(target);
           return;
         }
-        if (fromHistory) window.history.pushState({ screen: 'main' }, '', '#main');
-        setCurrentScreen('main');
+        if (fromHistory) window.history.pushState({ screen: homeScreen }, '', `#${homeScreen}`);
+        setCurrentScreen(homeScreen);
         return;
       }
 
@@ -635,7 +639,7 @@ export default function App() {
       window.removeEventListener('popstate', onPopState);
       document.removeEventListener('backbutton', onBackButton);
     };
-  }, [currentScreen, isCalcOpen, isDevOpen, isPinSetupOpen, isPinLocked, whatsNewOpen, isDevPasswordPromptOpen]);
+  }, [currentScreen, isCalcOpen, isDevOpen, isPinSetupOpen, isPinLocked, whatsNewOpen, isDevPasswordPromptOpen, homeScreen]);
 
   // Вопрос Асошику из другого раздела: открываем его экран, и вопрос уходит сразу
   const [assistantPrompt, setAssistantPrompt] = useState<{ text: string; photo?: string } | null>(null);
@@ -2026,6 +2030,13 @@ export default function App() {
     if (currentScreen === 'diary') setNewGradeCount(0);
   }, [currentScreen]);
 
+  // Родителю экраны ученика (главная, ДЗ, игры, Асошик) не нужны: возвращаем в дневник, чтобы не застрять
+  useEffect(() => {
+    if (account?.role === 'parent' && (currentScreen === 'main' || currentScreen === 'homework' || currentScreen === 'games' || currentScreen === 'assistant')) {
+      setCurrentScreen('diary');
+    }
+  }, [currentScreen, account?.role]);
+
   // У учителя вместо дневника — журнал
   useEffect(() => {
     if (currentScreen === 'diary' && account?.role === 'teacher') setCurrentScreen('teacher');
@@ -3008,6 +3019,7 @@ export default function App() {
           vibro={settings.vibro}
           activeHwCount={activeHwCount}
           siteClosed={siteClosed}
+          parentMode={isParentRole}
         />
       )}
     </div>
