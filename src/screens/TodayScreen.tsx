@@ -58,7 +58,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
   const [focus, setFocus] = useState(false);
   useWakeLock(focus);
 
-  // В режиме «на парту» — во весь экран; Esc или «Назад» браузера выходят из него
+  // В режиме «на парту» — во весь экран; выход — нажатие на экран или Esc
   useEffect(() => {
     if (!focus) return;
     document.documentElement.requestFullscreen?.().catch(() => {});
@@ -94,6 +94,14 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
     status.type === 'lesson' ? 'до конца урока' : status.type === 'break' ? (status.nowText === 'Окно' ? 'окно · до урока' : 'до звонка на урок') : status.type === 'before' ? 'до начала уроков' : 'свободно';
 
   const day = dayProgress(lessons, bells, curSec);
+  // Номера как на стенде и в кружках ленты (с учётом окон и нулевого урока), а не порядок среди настоящих уроков
+  const lastItem = day.items[day.items.length - 1];
+  const shownItem = day.items.find((x) => x.state === 'now') || day.items.find((x) => x.state === 'next') || lastItem;
+  const progressText = !lastItem
+    ? ''
+    : day.doneCount >= day.items.length
+    ? 'Все уроки позади 🎉'
+    : `Урок ${lessonNo(shift, shownItem.idx)} из ${lessonNo(shift, lastItem.idx)}`;
 
   // Цифры: в последнюю минуту — только секунды, крупно
   const digits = lastMinute ? String(remain) : formatCountdown(remain);
@@ -180,7 +188,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
         )}
         {day.items.length > 0 && (
           <div className="mt-4 text-lg font-bold text-white/50">
-            урок {Math.min(day.items.length, day.doneCount + 1)} из {day.items.length}
+            {progressText.toLowerCase()}
             {day.leftToEndSec > 0 && ` · до конца уроков ${formatDuration(day.leftToEndSec)}`}
           </div>
         )}
@@ -234,7 +242,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
         <div className="cleanNext text-left">
           <div className="flex justify-between text-[11px] font-bold text-white/60 mb-1.5">
             <span>
-              {day.doneCount >= day.items.length ? 'Все уроки позади 🎉' : `Урок ${Math.min(day.items.length, day.doneCount + 1)} из ${day.items.length}`}
+              {progressText}
             </span>
             {day.leftToEndSec > 0 && <span>до конца уроков {formatDuration(day.leftToEndSec)}</span>}
           </div>

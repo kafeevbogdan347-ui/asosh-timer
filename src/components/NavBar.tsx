@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ScreenId, LanguageType, SoundProfileType } from '../types';
 import { DICT } from '../data/constants';
 import { playSound, doVibro } from '../utils/audio';
+import { t } from '../i18n';
 import { AsoshikAvatar } from '../screens/AssistantScreen';
 import { LineIcon } from './AppIcon';
 
@@ -14,6 +15,7 @@ interface NavBarProps {
   vibro: boolean;
   activeHwCount?: number;
   siteClosed?: boolean;
+  parentMode?: boolean; // у родителя свои разделы: дневник ребёнка, таймер, звонки, опции
 }
 
 const ONLINE_NAV_IDS = new Set<ScreenId>(['assistant', 'homework']);
@@ -26,13 +28,14 @@ export const NavBar: React.FC<NavBarProps> = ({
   vibro,
   activeHwCount = 0,
   siteClosed = false,
+  parentMode = false,
 }) => {
   const d = DICT[lang] || DICT.ru;
 
   const hideOnScreens: ScreenId[] = ['onboarding', 'select', 'letters', 'about', 'maintenance', 'board'];
   if (hideOnScreens.includes(currentScreen)) return null;
 
-  const navItems: { id: ScreenId; icon: React.ReactNode; label: string; badge?: number }[] = [
+  const studentItems: { id: ScreenId; icon: React.ReactNode; label: string; badge?: number }[] = [
     { id: 'main', icon: <LineIcon name="home" />, label: d.main },
     { id: 'today', icon: <LineIcon name="stopwatch" />, label: d.now },
     { id: 'schedule', icon: <LineIcon name="calendar" />, label: d.schedule },
@@ -41,6 +44,14 @@ export const NavBar: React.FC<NavBarProps> = ({
     { id: 'settings', icon: <LineIcon name="gear" />, label: d.settings },
     { id: 'assistant', icon: <AsoshikAvatar size={22} />, label: 'Асошик' },
   ];
+  // Родителю не нужны ДЗ ученика, игры и Асошик, а «Главная» ученика уводила его из дневника без пути назад
+  const parentItems = [
+    { id: 'diary' as ScreenId, icon: <LineIcon name="diary" />, label: t('diary', lang) },
+    { id: 'today' as ScreenId, icon: <LineIcon name="stopwatch" />, label: d.now },
+    { id: 'bells' as ScreenId, icon: <LineIcon name="bell" />, label: t('bells', lang) },
+    { id: 'settings' as ScreenId, icon: <LineIcon name="gear" />, label: d.settings },
+  ];
+  const navItems = parentMode ? parentItems : studentItems;
 
   const handleClick = (id: ScreenId) => {
     playSound('nav', soundProfile);
