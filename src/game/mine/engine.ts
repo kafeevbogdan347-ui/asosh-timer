@@ -1,6 +1,10 @@
 // Движок «Шахты»: вид от первого лица, физика, копание, монстры в пещерах.
 import * as THREE from 'three';
-import { B, BLOCKS, CHUNK, Chunk, HEIGHT, PLACEABLE, generateChunk, terrainHeight } from './world';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { B, BLOCKS, CHUNK, Chunk, HEIGHT, ORES, PLACEABLE, generateChunk, getEntrance } from './world';
 import { ATLAS_COLS, ATLAS_ROWS, buildAtlas, tileFor } from './textures';
 
 export const MAX_HP = 10;
@@ -82,15 +86,36 @@ const FACES: { n: [number, number, number]; c: [number, number, number][]; shade
   { n: [0, 0, -1], c: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], shade: 0.68 },
 ];
 
+export type Quality = 'low' | 'medium' | 'high' | 'ultra';
+// Что включает каждый уровень графики
+const QUALITY: Record<Quality, { radius: number; pr: number; aa: boolean; ao: boolean; fancy: boolean; bloom: boolean }> = {
+  low: { radius: 2, pr: 0.75, aa: false, ao: false, fancy: false, bloom: false },
+  medium: { radius: 3, pr: 1, aa: false, ao: true, fancy: false, bloom: false },
+  high: { radius: 4, pr: 1.5, aa: true, ao: true, fancy: true, bloom: false },
+  ultra: { radius: 6, pr: 2, aa: true, ao: true, fancy: true, bloom: true },
+};
+
+// light: r — солнце (с тенью граней и AO), g — освещённость фонарём, b — свет светогрибов, a — тип (1 листва, 2 руда, 3 светится сам)
 const VERT = /* glsl */ `
-attribute vec3 light;
+attribute vec4 light;
+uniform float time;
 varying vec2 vUv;
-varying vec3 vLight;
+varying vec4 vLight;
 varying float vDist;
+varying vec3 vWorld;
 void main() {
   vUv = uv;
   vLight = light;
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vec3 p = position;
+  vec4 w = modelMatrix * vec4(p, 1.0);
+#ifdef FANCY
+  if (light.a > 0.5 && light.a < 1.5) {
+    w.x += sin(time * 1.7 + w.x * 0.8 + w.y * 0.6) * 0.04;
+    w.z += cos(time * 1.3 + w.z * 0.7 + w.y * 0.4) * 0.04;
+  }
+#endif
+  vWorld = w.xyz;
+  vec4 mv = viewMatrix * w;
   vDist = length(mv.xyz);
   gl_Position = projectionMatrix * mv;
 }`;
@@ -102,22 +127,81 @@ uniform float fogNear;
 uniform float fogFar;
 uniform float torch;
 uniform float torchR;
+uniform float time;
+uniform vec3 sunColor;
 varying vec2 vUv;
-varying vec3 vLight;
+varying vec4 vLight;
 varying float vDist;
+varying vec3 vWorld;
 void main() {
   vec4 t = texture2D(map, vUv);
   if (t.a < 0.5) discard;
   float tl = torch * pow(clamp(1.0 - vDist / torchR, 0.0, 1.0), 1.3);
+#ifdef FANCY
+  tl *= 0.94 + 0.06 * sin(time * 11.0) * sin(time * 7.3);
+  vec3 L = sunColor * vLight.r + vec3(1.0, 0.8, 0.55) * tl * vLight.g + vec3(0.7, 1.0, 0.5) * vLight.b;
+  L = max(L, vec3(0.03, 0.035, 0.05));
+  if (vLight.a > 2.5) L = vec3(1.25);
+  vec3 c = t.rgb * min(L, vec3(1.35));
+  if (vLight.a > 1.5 && vLight.a < 2.5) {
+    float sat = max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b));
+    float glow = smoothstep(0.18, 0.45, sat) * (0.55 + 0.35 * sin(time * 3.0 + vWorld.x * 1.7 + vWorld.y * 1.3 + vWorld.z));
+    c += t.rgb * glow * 0.9;
+  }
+#else
   float l = max(vLight.r, tl * vLight.g);
   l = max(l, vLight.b) + 0.035;
+  if (vLight.a > 2.5) l = 1.1;
   vec3 c = t.rgb * min(l, 1.1);
+#endif
   float f = smoothstep(fogNear, fogFar, vDist);
-  gl_FragColor = vec4(mix(c, fogColor, f), 1.0);
+  c = mix(c, fogColor, f);
+#ifdef LINEAR_OUT
+  c = pow(c, vec3(2.2));
+#endif
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
+// Небо: градиент, солнце и облака; под землёй темнеет
+const SKY_VERT = /* glsl */ `
+varying vec3 vDir;
+void main() {
+  vDir = normalize(position);
+  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = p.xyww;
+}`;
+const SKY_FRAG = /* glsl */ `
+uniform float time;
+uniform float under;
+uniform vec3 sunDir;
+uniform vec3 caveColor;
+varying vec3 vDir;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+void main() {
+  vec3 d = normalize(vDir);
+  float y = clamp(d.y, -1.0, 1.0);
+  vec3 zen = vec3(0.24, 0.5, 0.92), hor = vec3(0.78, 0.9, 1.0), gnd = vec3(0.55, 0.7, 0.85);
+  vec3 c = y > 0.0 ? mix(hor, zen, pow(y, 0.6)) : mix(hor, gnd, min(1.0, -y * 3.0));
+  float s = max(dot(d, normalize(sunDir)), 0.0);
+  c += vec3(1.0, 0.85, 0.6) * (pow(s, 600.0) * 3.0 + pow(s, 24.0) * 0.35);
+  if (y > 0.02) {
+    vec2 uv = d.xz / (y + 0.15) * 2.2 + vec2(time * 0.02, time * 0.01);
+    float cl = n(uv) * 0.55 + n(uv * 2.1) * 0.3 + n(uv * 4.3) * 0.15;
+    cl = smoothstep(0.55, 0.8, cl) * smoothstep(0.02, 0.25, y);
+    c = mix(c, vec3(1.0), cl * 0.85);
+  }
+  c = mix(c, caveColor, under);
+#ifdef LINEAR_OUT
+  c = pow(c, vec3(2.2));
+#endif
+  gl_FragColor = vec4(c, 1.0);
 }`;
 
 const SKY = new THREE.Color('#8fcbff');
 const CAVE = new THREE.Color('#040509');
+const HORIZON = new THREE.Color().setRGB(0.78, 0.9, 1.0, THREE.SRGBColorSpace);
 
 export class MineEngine {
   private container: HTMLElement;
@@ -132,6 +216,12 @@ export class MineEngine {
   private chunks = new Map<string, Chunk>();
   private meshes = new Map<string, THREE.Mesh>();
   private radius: number;
+  private q: (typeof QUALITY)[Quality];
+  private composer: EffectComposer | null = null;
+  private bloom: UnrealBloomPass | null = null;
+  private sky: THREE.Mesh | null = null;
+  private skyMat: THREE.ShaderMaterial | null = null;
+  private time = 0;
   private raf = 0;
   private last = 0;
   private destroyed = false;
@@ -167,7 +257,7 @@ export class MineEngine {
   // мир
   private mobs: Mob[] = [];
   private drops: Drop[] = [];
-  private spawnTimer = 2;
+  private spawnTimer = 15; // первые секунды без монстров — успеть спуститься
   private hudTimer = 0;
   private underT = 0;
   private highlight: THREE.LineSegments;
@@ -180,16 +270,18 @@ export class MineEngine {
   private resizeObs: ResizeObserver;
   private cleanup: (() => void)[] = [];
 
-  constructor(container: HTMLElement, opts: { seed: number; touch: boolean; cb: MineCallbacks }) {
+  constructor(container: HTMLElement, opts: { seed: number; touch: boolean; quality: Quality; cb: MineCallbacks }) {
     this.container = container;
     this.cb = opts.cb;
     this.seed = opts.seed;
     this.touch = opts.touch;
-    this.radius = opts.touch ? 3 : 4;
+    this.q = QUALITY[opts.quality] || QUALITY.medium;
+    // на телефоне «Ультра» видит чуть ближе, чтобы не перегреться
+    this.radius = opts.touch && opts.quality === 'ultra' ? 5 : this.q.radius;
     this.paused = !opts.touch; // на компьютере ждём клика, чтобы захватить мышь
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: !opts.touch, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.touch ? 1.5 : 2));
+    this.renderer = new THREE.WebGLRenderer({ antialias: this.q.aa && !this.q.bloom, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.q.pr));
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
@@ -206,18 +298,58 @@ export class MineEngine {
     this.atlas.magFilter = THREE.NearestFilter;
     this.atlas.minFilter = THREE.NearestFilter;
     this.atlas.generateMipmaps = false;
+    const defines: Record<string, string> = {};
+    if (this.q.fancy) defines.FANCY = '';
+    if (this.q.bloom) defines.LINEAR_OUT = '';
     this.material = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
+      defines,
       uniforms: {
         map: { value: this.atlas },
         fogColor: { value: SKY.clone() },
         fogNear: { value: 30 },
         fogFar: { value: this.radius * CHUNK },
-        torch: { value: 1.0 },
-        torchR: { value: 13 },
+        // на «Ультра» свет считается в линейном виде — фонарь нужен ярче
+        torch: { value: this.q.bloom ? 1.35 : 1.0 },
+        torchR: { value: this.q.bloom ? 17 : this.q.fancy ? 15 : 13 },
+        time: { value: 0 },
+        sunColor: { value: new THREE.Color(1.0, 0.97, 0.9) },
       },
     });
+
+    // красивое небо с солнцем и облаками
+    if (this.q.fancy) {
+      this.skyMat = new THREE.ShaderMaterial({
+        vertexShader: SKY_VERT,
+        fragmentShader: SKY_FRAG,
+        defines: this.q.bloom ? { LINEAR_OUT: '' } : {},
+        uniforms: {
+          time: { value: 0 },
+          under: { value: 0 },
+          sunDir: { value: new THREE.Vector3(0.45, 0.6, -0.65).normalize() },
+          caveColor: { value: CAVE.clone().convertLinearToSRGB() },
+        },
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+      });
+      this.sky = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 12), this.skyMat);
+      this.sky.frustumCulled = false;
+      this.sky.renderOrder = -1;
+      this.scene.add(this.sky);
+      this.scene.background = null;
+    }
+    // «Ультра»: свечение руды и грибов, плёночная тонировка
+    if (this.q.bloom) {
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 0.95;
+      this.composer = new EffectComposer(this.renderer);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.4, 0.92);
+      this.composer.addPass(this.bloom);
+      this.composer.addPass(new OutputPass());
+    }
 
     // рамка блока под прицелом и трещины
     this.highlight = new THREE.LineSegments(
@@ -281,6 +413,13 @@ export class MineEngine {
     this.cb.onSound('place');
     this.pushHud(true);
   }
+  // Меню паузы на телефоне (на компьютере пауза — это отпущенная мышь)
+  pause(on: boolean) {
+    if (!this.touch) return;
+    this.paused = on;
+    this.setAction(false);
+    this.moveX = this.moveZ = 0;
+  }
   requestLock() {
     if (this.touch || this.dead) return;
     const el = this.renderer.domElement as HTMLCanvasElement & { requestPointerLock: (o?: unknown) => Promise<void> | void };
@@ -299,6 +438,7 @@ export class MineEngine {
     this.dead = false;
     this.runOres = 0;
     this.runKills = 0;
+    this.spawnTimer = 15;
     this.spawn();
     this.paused = !this.touch && document.pointerLockElement !== this.renderer.domElement;
     this.cb.onPauseChange(this.paused);
@@ -322,6 +462,7 @@ export class MineEngine {
       else mat?.dispose();
     });
     this.atlas.dispose();
+    this.composer?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
@@ -369,6 +510,7 @@ export class MineEngine {
     const c = this.chunkAt(cx, cz);
     if (!c) return;
     const lx = x - cx * CHUNK, lz = z - cz * CHUNK;
+    const old = c.get(lx, y, lz);
     c.set(lx, y, lz, b);
     c.recalcTop(lx, lz);
     const mark = (ax: number, az: number) => {
@@ -376,6 +518,16 @@ export class MineEngine {
       if (n) n.dirty = true;
     };
     mark(cx, cz);
+    // светогриб светит и в соседние чанки
+    if (old === B.LAMP || b === B.LAMP) {
+      c.findLamps();
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) mark(cx + dx, cz + dz);
+    }
+    // тень по углам (AO) у соседних блоков тоже меняется
+    if (lx <= 1) mark(cx - 1, cz);
+    if (lx >= CHUNK - 2) mark(cx + 1, cz);
+    if (lz <= 1) mark(cx, cz - 1);
+    if (lz >= CHUNK - 2) mark(cx, cz + 1);
     if (lx === 0) mark(cx - 1, cz);
     if (lx === CHUNK - 1) mark(cx + 1, cz);
     if (lz === 0) mark(cx, cz - 1);
@@ -398,36 +550,87 @@ export class MineEngine {
     const pos: number[] = [], uv: number[] = [], light: number[] = [], idx: number[] = [];
     const ox = c.cx * CHUNK, oz = c.cz * CHUNK;
     const tw = 1 / ATLAS_COLS, th = 1 / ATLAS_ROWS, e = 0.0005;
+    const ao = this.q.ao;
+    // блок по координатам относительно чанка (соседние чанки — через мир)
+    const at = (x: number, y: number, z: number) => {
+      if (y < 0) return B.BEDROCK;
+      if (y >= HEIGHT) return B.AIR;
+      if (x >= 0 && x < CHUNK && z >= 0 && z < CHUNK) return c.get(x, y, z);
+      return this.getBlock(ox + x, y, oz + z);
+    };
+    const occ = (x: number, y: number, z: number) => {
+      const b = at(x, y, z);
+      return b !== B.AIR && b !== B.LAMP ? 1 : 0;
+    };
+    // светогрибы рядом: свои и соседних чанков
+    const LR = 7;
+    const lamps: number[] = [];
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const n = this.chunkAt(c.cx + dx, c.cz + dz);
+        if (!n) continue;
+        for (let i = 0; i < n.lamps.length; i += 3) {
+          const lx = n.lamps[i] + dx * CHUNK, ly = n.lamps[i + 1], lz = n.lamps[i + 2] + dz * CHUNK;
+          if (lx < -LR || lx > CHUNK + LR || lz < -LR || lz > CHUNK + LR) continue;
+          lamps.push(lx + 0.5, ly + 0.5, lz + 0.5);
+        }
+      }
+    const lampLight = (px: number, py: number, pz: number) => {
+      let best = 0;
+      for (let i = 0; i < lamps.length; i += 3) {
+        const d = Math.hypot(px - lamps[i], py - lamps[i + 1], pz - lamps[i + 2]);
+        if (d < LR) best = Math.max(best, Math.pow(1 - d / LR, 1.5));
+      }
+      return best * 0.85;
+    };
+    const AO = [0.45, 0.65, 0.82, 1];
     let v = 0;
     for (let y = 0; y < HEIGHT; y++)
       for (let z = 0; z < CHUNK; z++)
         for (let x = 0; x < CHUNK; x++) {
           const b = c.get(x, y, z);
           if (b === B.AIR) continue;
+          const flag = b === B.LEAVES ? 1 : b === B.LAMP ? 3 : (ORES as readonly number[]).includes(b) ? 2 : 0;
           for (let f = 0; f < 6; f++) {
             const F = FACES[f];
-            const wx = ox + x + F.n[0], wy = y + F.n[1], wz = oz + z + F.n[2];
-            let nb: number;
-            const lx = x + F.n[0], lz = z + F.n[2];
-            if (wy < 0) nb = B.BEDROCK;
-            else if (wy >= HEIGHT) nb = B.AIR;
-            else if (lx >= 0 && lx < CHUNK && lz >= 0 && lz < CHUNK) nb = c.get(lx, wy, lz);
-            else nb = this.getBlock(wx, wy, wz);
+            const nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2];
+            const nb = at(nx, ny, nz);
             const show = nb === B.AIR || nb === B.LAMP || (nb === B.LEAVES && b !== B.LEAVES);
             if (!show) continue;
             const t = tileFor(b, f);
             const u0 = (t % ATLAS_COLS) * tw + e, u1 = u0 + tw - 2 * e;
             const row = Math.floor(t / ATLAS_COLS);
             const v1 = 1 - row * th - e, v0 = 1 - (row + 1) * th + e;
-            const sky = wy >= HEIGHT ? 1 : this.skyLight(wx, wy, wz);
-            const emissive = b === B.LAMP ? 1 : 0;
+            const sky = ny >= HEIGHT ? 1 : this.skyLight(ox + nx, ny, oz + nz);
+            // оси вдоль грани
+            const axis = F.n[0] !== 0 ? 0 : F.n[1] !== 0 ? 1 : 2;
+            const ua = axis === 0 ? 1 : 0, va = axis === 2 ? 1 : 2;
+            const aos: number[] = [];
             for (let i = 0; i < 4; i++) {
               const p = F.c[i];
-              pos.push(x + p[0], y + p[1], z + p[2]);
-              light.push(sky * F.shade, F.shade, emissive);
+              let a = 3;
+              if (ao) {
+                const du = p[ua] * 2 - 1, dv = p[va] * 2 - 1;
+                const base = [nx, ny, nz];
+                const s1 = [...base], s2 = [...base], cr = [...base];
+                s1[ua] += du;
+                s2[va] += dv;
+                cr[ua] += du;
+                cr[va] += dv;
+                const o1 = occ(s1[0], s1[1], s1[2]), o2 = occ(s2[0], s2[1], s2[2]);
+                a = o1 && o2 ? 0 : 3 - (o1 + o2 + occ(cr[0], cr[1], cr[2]));
+              }
+              aos.push(a);
+              const k = AO[a];
+              const px = x + p[0], py = y + p[1], pz = z + p[2];
+              pos.push(px, py, pz);
+              const bl = lamps.length ? lampLight(px, py, pz) : 0;
+              light.push(sky * F.shade * k, F.shade * k, bl * k, flag);
             }
             uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
-            idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
+            // диагональ квадрата — так, чтобы тень по углам не «ломалась»
+            if (aos[0] + aos[2] < aos[1] + aos[3]) idx.push(v + 1, v + 2, v + 3, v + 1, v + 3, v);
+            else idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
             v += 4;
           }
         }
@@ -443,7 +646,7 @@ export class MineEngine {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.setAttribute('light', new THREE.Float32BufferAttribute(light, 3));
+    g.setAttribute('light', new THREE.Float32BufferAttribute(light, 4));
     g.setIndex(idx);
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, this.material);
@@ -508,22 +711,18 @@ export class MineEngine {
     }
   }
 
+  // Появляемся прямо у входа в пещеру и смотрим вниз по спуску
   private spawn() {
-    let sx = 8, sz = 8;
-    for (let i = 0; i < 60; i++) {
-      const h = terrainHeight(sx, sz, this.seed);
-      if (h > 31) break;
-      sx += 7;
-      sz += 3;
-    }
+    const ent = getEntrance(this.seed);
+    const sx = ent.x, sz = ent.z;
     const cx = Math.floor(sx / CHUNK), cz = Math.floor(sz / CHUNK);
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) this.chunkAt(cx + dx, cz + dz, true);
     let y = HEIGHT - 2;
     while (y > 1 && !this.solidAt(sx, y, sz)) y--;
     this.pos.set(sx + 0.5, y + 1.01, sz + 0.5);
     this.vel.set(0, 0, 0);
-    this.yaw = 0;
-    this.pitch = -0.15;
+    this.yaw = -Math.PI / 2;
+    this.pitch = -0.3;
     this.streamChunks(1e9, 1);
   }
 
@@ -683,7 +882,15 @@ export class MineEngine {
       this.spawnMobs(dt);
     }
     this.updateCamera(dt);
-    this.renderer.render(this.scene, this.camera);
+    this.time += dt;
+    this.material.uniforms.time.value = this.time;
+    if (this.skyMat) {
+      this.skyMat.uniforms.time.value = this.time;
+      this.skyMat.uniforms.under.value = this.underT;
+      this.sky!.position.copy(this.camera.position);
+    }
+    if (this.composer) this.composer.render(dt);
+    else this.renderer.render(this.scene, this.camera);
     this.hudTimer -= dt;
     if (this.hudTimer <= 0) this.pushHud(false);
   }
@@ -1085,13 +1292,14 @@ export class MineEngine {
     const ex = Math.floor(this.pos.x), ez = Math.floor(this.pos.z);
     const under = this.pos.y + EYE < this.topAt(ex, ez) - 1;
     this.underT += ((under ? 1 : 0) - this.underT) * Math.min(1, dt * 2);
-    const fogC = SKY.clone().lerp(CAVE, this.underT);
-    (this.scene.background as THREE.Color).copy(fogC);
+    const fogC = (this.sky ? HORIZON : SKY).clone().lerp(CAVE, this.underT);
+    if (this.scene.background instanceof THREE.Color) this.scene.background.copy(fogC);
     const far = this.radius * CHUNK - 4;
     const near = THREE.MathUtils.lerp(far * 0.55, 3, this.underT);
     const fFar = THREE.MathUtils.lerp(far, 22, this.underT);
     const u = this.material.uniforms;
-    (u.fogColor.value as THREE.Color).copy(fogC);
+    // шейдер мира считает цвета в sRGB, поэтому туман переводим из линейного вида
+    (u.fogColor.value as THREE.Color).copy(fogC).convertLinearToSRGB();
     u.fogNear.value = near;
     u.fogFar.value = fFar;
     const fog = this.scene.fog as THREE.Fog;
@@ -1162,6 +1370,8 @@ export class MineEngine {
   private resize() {
     const w = this.container.clientWidth || 1, h = this.container.clientHeight || 1;
     this.renderer.setSize(w, h, false);
+    this.composer?.setSize(w, h);
+    this.bloom?.setSize(w / 2, h / 2);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
