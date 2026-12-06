@@ -178,7 +178,7 @@ export async function flushGame(game: GameId, cls: string, hasAccount: boolean):
 }
 
 // Топ-20 игры по выбранной таблице, в реальном времени
-export function subscribeBoard(game: GameId, metric: MetricInfo, onData: (rows: BoardEntry[]) => void): () => void {
+export function subscribeBoard(game: GameId, metric: MetricInfo, onData: (rows: BoardEntry[]) => void, onError?: () => void): () => void {
   const { db } = initFirebase();
   if (!db) {
     onData([]);
@@ -187,7 +187,11 @@ export function subscribeBoard(game: GameId, metric: MetricInfo, onData: (rows: 
   let unsub: (() => void) | null = null;
   let cancelled = false;
   ensureSignedIn().then((ok) => {
-    if (cancelled || !ok) return;
+    if (cancelled) return;
+    if (!ok) {
+      onError?.();
+      return;
+    }
     const base = ref(db, `asosh_games/${game}`);
     const q = metric.asc
       ? query(base, orderByChild(metric.id), startAt(1), limitToFirst(20))
@@ -213,7 +217,11 @@ export function subscribeBoard(game: GameId, metric: MetricInfo, onData: (rows: 
         const list = rows.filter((r) => val(r) > 0).sort((a, b) => (metric.asc ? val(a) - val(b) : val(b) - val(a)));
         onData(list);
       },
-      () => onData([])
+      () => {
+        // нет доступа (например, правила базы ещё не опубликованы) — пусть экран скажет об этом честно
+        onData([]);
+        onError?.();
+      }
     );
   });
   return () => {

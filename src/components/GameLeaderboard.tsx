@@ -16,6 +16,7 @@ export const GameLeaderboard: React.FC<Props> = ({ game, hasAccount, onOpenAccou
   const [metricId, setMetricId] = useState(cfg.metrics[0].id);
   const metric = cfg.metrics.find((m) => m.id === metricId) || cfg.metrics[0];
   const [rows, setRows] = useState<BoardEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const me = myUid();
 
   useEffect(() => {
@@ -28,7 +29,8 @@ export const GameLeaderboard: React.FC<Props> = ({ game, hasAccount, onOpenAccou
       return;
     }
     setRows(null);
-    return subscribeBoard(game, metric, setRows);
+    setFailed(false);
+    return subscribeBoard(game, metric, setRows, () => setFailed(true));
   }, [game, metric.id]);
 
   return (
@@ -57,7 +59,11 @@ export const GameLeaderboard: React.FC<Props> = ({ game, hasAccount, onOpenAccou
         <div className="text-xs text-white/50 text-center py-3">Загрузка…</div>
       ) : rows.length === 0 ? (
         <div className="text-xs text-white/50 text-center py-3">
-          {typeof navigator !== 'undefined' && !navigator.onLine ? 'Нет интернета — таблица появится, когда сеть вернётся' : 'Пока пусто. Стань первым!'}
+          {typeof navigator !== 'undefined' && !navigator.onLine
+            ? 'Нет интернета — таблица появится, когда сеть вернётся'
+            : failed
+              ? 'Таблица сейчас недоступна. Твои очки сохранены на телефоне и отправятся позже.'
+              : 'Пока пусто. Стань первым!'}
         </div>
       ) : (
         <ol className="space-y-1">
