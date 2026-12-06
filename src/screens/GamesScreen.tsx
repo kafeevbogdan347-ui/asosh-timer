@@ -36,6 +36,9 @@ import {
 import { RunnerGame } from '../components/RunnerGame';
 import { MultiplyGame } from '../components/MultiplyGame';
 import { Game2048 } from '../components/Game2048';
+import { MineGame } from '../components/MineGame';
+import { GameLeaderboard } from '../components/GameLeaderboard';
+import { addGameStats, flushGame, GameId } from '../services/gameBoard';
 import { OnlineDuel } from '../components/OnlineDuel';
 import { AppIcon, LineIcon, AppIconName } from '../components/AppIcon';
 
@@ -52,6 +55,7 @@ interface GamesScreenProps {
 }
 
 type ActiveGameId =
+  | 'mine'
   | 'snake'
   | 'duel'
   | 'math'
@@ -75,7 +79,38 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
   hasAccount = false,
   onOpenAccount,
 }) => {
-  const [activeGame, setActiveGame] = useState<ActiveGameId>('runner');
+  const [activeGame, setActiveGame] = useState<ActiveGameId>('mine');
+
+  // Лидерборд: считаем, сколько секунд реально играли в открытую игру (было касание или клавиша
+  // за последние 30 с), и раз в минуту, при смене игры и при выходе отправляем в таблицу этой игры
+  const boardCtx = useRef({ cls, hasAccount });
+  boardCtx.current = { cls, hasAccount };
+  useEffect(() => {
+    const game = activeGame as GameId;
+    let lastInput = 0;
+    let acc = 0;
+    const mark = () => {
+      lastInput = Date.now();
+    };
+    const evs = ['pointerdown', 'keydown', 'touchstart', 'mousemove', 'wheel'];
+    evs.forEach((e) => window.addEventListener(e, mark, { passive: true, capture: true }));
+    const flush = () => {
+      if (acc > 0) addGameStats(game, { sec: acc });
+      acc = 0;
+      flushGame(game, boardCtx.current.cls, boardCtx.current.hasAccount);
+    };
+    const tick = setInterval(() => {
+      if (document.visibilityState === 'visible' && Date.now() - lastInput < 30000) acc++;
+    }, 1000);
+    const send = setInterval(flush, 60000);
+    flush(); // заодно отправим рекорд и то, что накопилось без сети
+    return () => {
+      evs.forEach((e) => window.removeEventListener(e, mark, { capture: true }));
+      clearInterval(tick);
+      clearInterval(send);
+      flush();
+    };
+  }, [activeGame]);
   // без аккаунта онлайн-дуэль недоступна — сразу открываем игру на одном телефоне
   const [duelMode, setDuelMode] = useState<'online' | 'local'>(hasAccount ? 'online' : 'local');
 
@@ -1274,15 +1309,16 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
             <span>Школьный игровой зал</span>
           </h2>
           <p className="text-xs text-amber-300 font-bold">
-            ⚡ 11 школьных мини-игр без интернета для веселой перемены!
+            ⚡ 12 школьных мини-игр для веселой перемены — и у каждой свой лидерборд!
           </p>
         </div>
       </div>
 
       {/* Game Selector Tabs */}
-      <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-11 gap-1 bg-slate-950/80 p-1.5 rounded-2xl border border-white/10">
+      <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1 bg-slate-950/80 p-1.5 rounded-2xl border border-white/10">
         {(
           [
+            { id: 'mine', icon: 'pickaxe', label: 'Шахта' },
             { id: 'runner', icon: 'runner', label: 'Беги!' },
             { id: 'mult', icon: 'multiply', label: 'Таблица' },
             { id: 'g2048', icon: 'tiles', label: '2048' },
@@ -1315,6 +1351,15 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
         ))}
       </div>
 
+      {activeGame === 'mine' && (
+        <MineGame
+          soundProfile={soundProfile}
+          vibro={vibro}
+          onShowToast={onShowToast}
+          onStat={(add) => addGameStats('mine', add)}
+          onExit={() => flushGame('mine', cls, hasAccount)}
+        />
+      )}
       {activeGame === 'runner' && (
         <RunnerGame soundProfile={soundProfile} vibro={vibro} onShowToast={onShowToast} />
       )}
@@ -1959,6 +2004,9 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
           )}
         </div>
       )}
+
+      {/* Лидерборд открытой игры: у каждой игры своя таблица */}
+      <GameLeaderboard key={activeGame} game={activeGame as GameId} hasAccount={hasAccount} onOpenAccount={onOpenAccount} />
     </div>
   );
 };

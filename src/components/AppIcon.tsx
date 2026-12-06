@@ -187,6 +187,12 @@ const GLYPHS: Record<string, Glyph> = {
       <path d="M11 14l-2.5 3.5H4" />
     </>
   ),
+  pickaxe: (
+    <>
+      <path d="M4 7.5C8 3.5 14.5 3 19.5 5.5 17 4.8 13 5.6 9.5 8.6" />
+      <path d="M12.5 10.5L20.5 20.5" strokeWidth="2.4" />
+    </>
+  ),
   multiply: <path d="M6 6l12 12M18 6L6 18" strokeWidth="2.6" />,
   tiles: (
     <>
