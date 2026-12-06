@@ -7,7 +7,9 @@ const env = await initializeTestEnvironment({
   projectId: 'demo-asosh',
   database: { rules: readFileSync('database.rules.json', 'utf8'), host: '127.0.0.1', port: 9000 },
 });
+// Эмулятор общий для всех тестов правил: тест дуэли в конце включает рубильник — выключаем
 await env.withSecurityRulesDisabled(async (c) => {
+  await set(ref(c.database(), 'asosh_config/lockdown'), false);
   await set(ref(c.database(), 'asosh_users/stu1'), { role: 'student', name: 'Иван П.', login: 'ivan_p', t: 1, cls: '5А' });
 });
 const db = (uid) => env.authenticatedContext(uid).database();
