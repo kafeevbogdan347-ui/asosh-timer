@@ -2031,7 +2031,13 @@ export default function App() {
       moveStudentToClass(account, selected).then((ok) => ok && setAccount({ ...account, cls: selected }));
     }
     setCls(selected);
-    setClassVerified(isClassUnlocked(selected));
+    const unlocked = isClassUnlocked(selected);
+    setClassVerified(unlocked);
+    // Гость ввёл код класса — он больше не гость: открываются онлайн, чат и рейтинг
+    if (unlocked && isGuest) {
+      setIsGuest(false);
+      localStorage.removeItem('asosh_guest');
+    }
     const autoShift = shiftForClass(selected);
     if (autoShift) {
       setShift(autoShift);
