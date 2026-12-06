@@ -105,6 +105,8 @@ export const ALLOWED_TOOLS = new Set([
   'open_screen',
   'set_theme',
   'generate_image',
+  'remember',
+  'forget',
 ]);
 
 // Серверные правила стоят выше всего, что прислал клиент: их нельзя подменить правкой приложения.

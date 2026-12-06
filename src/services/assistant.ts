@@ -2,6 +2,7 @@
 // памятью диалога, проверкой фото тетрадей и интерактивными виджетами в чате.
 import { setGeminiVoiceReady } from './voiceGemini';
 import { authJsonHeaders } from './assistantAuth';
+import { forgetFacts, HISTORY_FOR_MODEL, memoryEnabled, memoryPromptBlock, rememberFact } from './assistantStore';
 
 export type AssistantMood = 'idle' | 'thinking' | 'listening' | 'checking' | 'happy';
 export type AssistantMode = 'auto' | 'brief' | 'tutor';
@@ -289,12 +290,33 @@ const AGENT_TOOLS = [
       required: ['prompt'],
     },
   },
+  {
+    name: 'remember',
+    description: 'Запомнить надолго устойчивый факт о пользователе (имя или ник, класс, любимые и трудные предметы, цели, увлечения, как удобнее объяснять). Память общая для всех чатов.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        fact: { type: 'STRING', description: 'Короткий факт от третьего лица, например «Зовут Миша», «Трудно даётся геометрия», «Готовится к ОГЭ по химии»' },
+      },
+      required: ['fact'],
+    },
+  },
+  {
+    name: 'forget',
+    description: 'Забыть сохранённый факт о пользователе, когда он просит забыть или факт устарел.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        about: { type: 'STRING', description: 'О чём забыть: слова из факта, например «геометрия» или «ОГЭ»' },
+      },
+      required: ['about'],
+    },
+  },
 ];
 
 const MAX_AGENT_STEPS = 4;
 export const ASSISTANT_NAME = 'Асошик';
 export const DAILY_LIMIT = 30;
-const HISTORY_FOR_MODEL = 18;
 
 let serverAvailable = true;
 
@@ -346,7 +368,7 @@ const SYSTEM_PROMPT = `Ты — ${ASSISTANT_NAME}, умный и дружелю�
   2) Если ученик прислал своё решение — оцени каждый шаг с явными метками «✓ Верно» или «✕ Ошибка в шаге N».
   3) На первой ошибке объясни, какое правило нарушено, и покажи верный ход.
   4) Если фото размытое или обрезано — не выдумывай, попроси переснять ближе и светлее.
-- Не спрашивай и не запоминай личные данные (ФИО, адрес, телефон). На неподходящие для школы запросы вежливо откажи.
+- Не спрашивай личные данные (фамилию, адрес, телефон). На неподходящие для школы запросы вежливо откажи.
 - Форматирование: **жирный**, *курсив*, списки с «- » или «1. », формулы обычным текстом или в \`обратных кавычках\` без LaTeX и знаков $: 3/4, x², √16, 2·5.
 
 Инструменты и интерактивные виджеты:
@@ -357,7 +379,14 @@ const SYSTEM_PROMPT = `Ты — ${ASSISTANT_NAME}, умный и дружелю�
 - Когда просят тест, викторину, проверить знания или сделать карточки для повторения — вызывай create_study_quiz (передавая готовые качественные вопросы или карточки).
 - Когда просят нарисовать картинку, иллюстрацию, мем, схему, график или наглядно изобразить тему — вызывай generate_image с подробным описанием и подходящим стилем.
 - Для записи/выполнения ДЗ, календаря, оценок, замен, перехода по разделам и тем используй соответствующие инструменты.
-- По умолчанию scope="me". Для класса (scope="class") и объявлений — пользователь подтверждает кнопкой до выполнения, если инструмент вернул ok — значит уже опубликовано.`;
+- По умолчанию scope="me".
+
+Долгая память (блок «Что ты знаешь о пользователе» ниже):
+- Ты помнишь пользователя между чатами. Используй эти факты естественно: обращайся по имени, учитывай класс, трудные предметы и удобный стиль объяснений.
+- Когда пользователь сообщает о себе устойчивый факт (имя или ник, класс, любимые и трудные предметы, цели, увлечения, как ему удобнее объяснять) или просит «запомни» — вызови remember с коротким фактом. Не запоминай разовые мелочи, содержание задач и то, что уже есть в памяти.
+- Никогда не запоминай фамилию, адрес, телефон, почту, пароли и другие личные данные.
+- Если просят забыть или факт изменился — вызови forget (а для нового значения ещё и remember).
+- На вопрос «что ты обо мне знаешь» перечисли факты из памяти и подскажи, что их можно посмотреть и удалить в разделе «Что Асошик помнит». Для класса (scope="class") и объявлений — пользователь подтверждает кнопкой до выполнения, если инструмент вернул ok — значит уже опубликовано.`;
 
 // Счётчик вопросов за день
 const LIMIT_KEY = 'asosh_assistant_usage';
@@ -380,68 +409,6 @@ function countQuestion() {
   }
 }
 
-// Память диалога + сжатое саммари старых реплик
-const HISTORY_KEY = 'asosh_assistant_history';
-const SUMMARY_KEY = 'asosh_assistant_summary';
-
-export function loadHistory(): AssistantMessage[] {
-  try {
-    const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
-  }
-}
-
-export function loadSessionSummary(): string {
-  try {
-    return localStorage.getItem(SUMMARY_KEY) || '';
-  } catch {
-    return '';
-  }
-}
-
-export function clearSessionMemory(): void {
-  try {
-    localStorage.removeItem(HISTORY_KEY);
-    localStorage.removeItem(SUMMARY_KEY);
-  } catch {
-    // ignore
-  }
-}
-
-function buildCondensedSummary(older: AssistantMessage[], existing: string): string {
-  const topics = older
-    .filter((m) => m.role === 'user')
-    .map((m) => m.text.replace(/\s+/g, ' ').trim().slice(0, 70))
-    .filter(Boolean);
-  const actions = older
-    .flatMap((m) => m.actions || [])
-    .map((a) => a.trim().slice(0, 60))
-    .filter(Boolean);
-  const parts = [
-    existing,
-    topics.length ? `Предыдущие темы: ${topics.slice(-6).join('; ')}` : '',
-    actions.length ? `Выполненные действия: ${actions.slice(-5).join('; ')}` : '',
-  ].filter(Boolean);
-  return parts.join(' | ').slice(-600);
-}
-
-export function saveHistory(list: AssistantMessage[]) {
-  try {
-    const kept = list.slice(-60);
-    if (kept.length > HISTORY_FOR_MODEL) {
-      const older = kept.slice(0, kept.length - HISTORY_FOR_MODEL);
-      const summary = buildCondensedSummary(older, loadSessionSummary());
-      if (summary) localStorage.setItem(SUMMARY_KEY, summary);
-    }
-    const slim = kept.map((m, i) => (m.image && i < kept.length - 6 ? { ...m, image: undefined } : m));
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(slim));
-  } catch {
-    // ignore
-  }
-}
-
 export interface AssistantReply {
   text: string;
   actions: string[];
@@ -454,6 +421,8 @@ export interface StreamCallbacks {
   modePreference?: AssistantMode;
   forceRoute?: 'fast' | 'deep';
   signal?: AbortSignal;
+  /** Сжатая сводка старых реплик текущего чата */
+  chatSummary?: string;
   onMeta?: (meta: { route: 'fast' | 'deep'; model: string; label: string }) => void;
   onDelta?: (fullTextSoFar: string) => void;
 }
@@ -644,9 +613,9 @@ export async function askAssistantStream(
       ? '\nРежим ответа сейчас: РЕПЕТИТОР (подробно объясни логику, покажи шаги, проверь понимание и предложи закрепить тестом).'
       : '';
 
-  const summary = loadSessionSummary();
-  const fullContext = [context, summary ? `Память прошлых сообщений: ${summary}` : ''].filter(Boolean).join('\n');
-  const systemInstruction = `${SYSTEM_PROMPT}${modeRule}\n\nДанные пользователя:\n${fullContext}`;
+  const summary = callbacks?.chatSummary || '';
+  const fullContext = [context, summary ? `Память прошлых сообщений этого чата: ${summary}` : ''].filter(Boolean).join('\n');
+  const systemInstruction = `${SYSTEM_PROMPT}${modeRule}\n\n${memoryPromptBlock()}\n\nДанные пользователя:\n${fullContext}`;
 
   const slice = history.slice(-HISTORY_FOR_MODEL);
   const lastUserText = [...slice].reverse().find((m) => m.role === 'user')?.text || '';
@@ -688,8 +657,27 @@ export async function askAssistantStream(
     };
   };
 
+  const builtInRemember: AgentHandlers[string] = async (args) => {
+    const fact = typeof args.fact === 'string' ? args.fact : '';
+    const res = rememberFact(fact);
+    return res.ok
+      ? { ok: true, summary: `${res.updated ? 'Обновил в памяти' : 'Запомнил'}: ${res.fact?.text}` }
+      : { ok: false, summary: res.reason || 'Не получилось запомнить' };
+  };
+
+  const builtInForget: AgentHandlers[string] = async (args) => {
+    if (!memoryEnabled()) return { ok: false, summary: 'Память выключена' };
+    const about = typeof args.about === 'string' ? args.about : '';
+    const gone = forgetFacts(about);
+    return gone.length
+      ? { ok: true, summary: `Забыл: ${gone.map((f) => f.text).join('; ')}` }
+      : { ok: false, summary: 'Такого в памяти нет' };
+  };
+
   const mergedHandlers: AgentHandlers = {
     generate_image: builtInGenerateImage,
+    remember: builtInRemember,
+    forget: builtInForget,
     ...(handlers || {}),
   };
 
