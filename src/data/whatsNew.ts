@@ -20,6 +20,13 @@ export const updatesLink = (version: string) => `${UPDATES_URL}#${version.replac
 
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v17.19',
+    date: '7 декабря 2026',
+    items: [
+      { icon: '👑', title: 'Абсолютный чемпион школы', text: 'В игровом зале появился общий зачёт: очки за места в таблицах рекордов 8 игр. 1-е место — 10 очков, 10-е — 1. Нажми на блок «Абсолютный чемпион» над играми — увидишь топ-10 и своё место.' },
+    ],
+  },
+  {
     version: 'v17.18',
     date: '7 декабря 2026',
     items: [
