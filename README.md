@@ -28,6 +28,10 @@ npm run dev            # http://localhost:3000
 
 Локальный запуск: `npm run build && cd desktop && npm install && npm start`.
 
+## Игры: вызов дня и избранное (v17.15)
+
+- `src/services/dailyChallenge.ts` — вызов дня: игра по дате, цель 180 с игры, серия дней в `localStorage[asosh_daily]`. `src/utils/tttAi.ts` — ИИ крестиков (минимакс). Избранное: `asosh_games_fav`, последняя игра: `asosh_games_last`. Тесты: `tests/games.test.mjs`.
+
 ## АСОШ Премиум (v17.14)
 
 - **Запись** `asosh_premium/<uid> = <срок в мс>`: читают все вошедшие, пишет только uid из `asosh_admins` (правила + `tests/premium.rules.test.mjs`). «Навсегда» = `4102444800000` (1 января 2100). Продление: `max(сейчас, срок) + 7 дней` — `src/utils/premium.ts`.
