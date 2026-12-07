@@ -28,6 +28,13 @@ npm run dev            # http://localhost:3000
 
 Локальный запуск: `npm run build && cd desktop && npm install && npm start`.
 
+## VIP-темы 2.0 (v17.17)
+
+- **10 VIP-тем** — `VIP_THEME_IDS` в `src/utils/premium.ts`; новые: `holo`, `sapphire`, `neon_rain`, `marble` (`src/data/themes.ts`, стили — раздел «VIP-КОЛЛЕКЦИЯ 2.0» в конце `src/themes.css`).
+- **Живые эффекты** — `src/components/PremiumThemeLayer.tsx`: частицы и сцена на CSS (без canvas), порталом в `body` под `#root`. Число частиц зависит от качества графики; в «Экономии», без анимаций и при `prefers-reduced-motion` слой не рисуется. Выключатель — `settings.premiumFx`.
+- **Свой цвет акцента** — `settings.premiumAccent` (`#rrggbb`), только с премиумом: App.tsx ставит на `body` `--accent`, `--accent-rgb`, `--accent-ink` и класс `custom-accent`. Цвет текста поверх акцента — `accentInk` (яркость WCAG).
+- **Примерка** — без премиума VIP-тема включается на `THEME_TRY_MS` (60 с), `resolveTheme(theme, premium, trial)`; полоска с отсчётом сверху ведёт на экран Премиума. Тесты: `tests/premium.test.mjs`.
+
 ## Асошик: быстрые кнопки и вечерняя подсказка (v17.16)
 
 - `src/utils/followups.ts` — кнопки под последним ответом (`followupSuggestions`) и подсказка про ДЗ на завтра (`eveningNudge`, после 16:00). Подключено в `AssistantScreen.tsx`, данные `hwTomorrow` и `nowHm` приходят из `App.tsx`. Тесты: `tests/followups.test.mjs`.

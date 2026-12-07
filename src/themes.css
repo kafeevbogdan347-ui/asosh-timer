@@ -998,17 +998,17 @@ body.lg .choice:active { transform: scale(0.95); }
    ЦВЕТНЫЕ ТЁМНЫЕ ТЕМЫ: тёмно-синие панели из Tailwind (slate/indigo-950 и т.п.)
    делаем нейтрально-тёмными, чтобы сквозь них просвечивал цвет темы
    ============================================================ */
-body:is(.theme-dark, .theme-pixel, .theme-space, .theme-winter, .theme-neon_grid, .theme-chalk, .theme-deep_sea, .theme-taiga, .theme-lava, .theme-northern, .theme-blueprint, .theme-mocha, .theme-sunset_city, .theme-midnight_gold, .theme-steel, .theme-terminal, .theme-berry, .theme-hol_newyear, .theme-hol_feb23, .theme-hol_may9, .theme-hol_birthday)
+body:is(.theme-dark, .theme-pixel, .theme-space, .theme-winter, .theme-neon_grid, .theme-chalk, .theme-deep_sea, .theme-taiga, .theme-lava, .theme-northern, .theme-blueprint, .theme-mocha, .theme-sunset_city, .theme-midnight_gold, .theme-steel, .theme-terminal, .theme-berry, .theme-holo, .theme-sapphire, .theme-neon_rain, .theme-hol_newyear, .theme-hol_feb23, .theme-hol_may9, .theme-hol_birthday)
   :is([class*="from-slate-9"], [class*="from-cyan-9"], [class*="from-blue-9"], [class*="from-indigo-9"], [class*="from-purple-9"], [class*="from-violet-9"], [class*="from-sky-9"]) {
   background: rgba(0, 0, 0, 0.28) !important;
   background-image: none !important;
 }
-body:is(.theme-dark, .theme-pixel, .theme-space, .theme-winter, .theme-neon_grid, .theme-chalk, .theme-deep_sea, .theme-taiga, .theme-lava, .theme-northern, .theme-blueprint, .theme-mocha, .theme-sunset_city, .theme-midnight_gold, .theme-steel, .theme-terminal, .theme-berry, .theme-hol_newyear, .theme-hol_feb23, .theme-hol_may9, .theme-hol_birthday)
+body:is(.theme-dark, .theme-pixel, .theme-space, .theme-winter, .theme-neon_grid, .theme-chalk, .theme-deep_sea, .theme-taiga, .theme-lava, .theme-northern, .theme-blueprint, .theme-mocha, .theme-sunset_city, .theme-midnight_gold, .theme-steel, .theme-terminal, .theme-berry, .theme-holo, .theme-sapphire, .theme-neon_rain, .theme-hol_newyear, .theme-hol_feb23, .theme-hol_may9, .theme-hol_birthday)
   :is([class*="bg-slate-9"], [class*="bg-indigo-9"], [class*="bg-blue-9"]) {
   background-color: rgba(0, 0, 0, 0.32) !important;
 }
 /* Активные кнопки и вкладки (bg-cyan-400/500) — в акцентный цвет темы; акценты у этих тем светлые, поэтому текст тёмный */
-body:is(.theme-dark, .theme-pixel, .theme-space, .theme-winter, .theme-neon_grid, .theme-chalk, .theme-deep_sea, .theme-taiga, .theme-lava, .theme-northern, .theme-blueprint, .theme-mocha, .theme-sunset_city, .theme-midnight_gold, .theme-steel, .theme-terminal, .theme-berry, .theme-hol_newyear, .theme-hol_feb23, .theme-hol_may9, .theme-hol_birthday)
+body:is(.theme-dark, .theme-pixel, .theme-space, .theme-winter, .theme-neon_grid, .theme-chalk, .theme-deep_sea, .theme-taiga, .theme-lava, .theme-northern, .theme-blueprint, .theme-mocha, .theme-sunset_city, .theme-midnight_gold, .theme-steel, .theme-terminal, .theme-berry, .theme-holo, .theme-sapphire, .theme-neon_rain, .theme-hol_newyear, .theme-hol_feb23, .theme-hol_may9, .theme-hol_birthday)
   :is([class~="bg-cyan-400"], [class~="bg-cyan-500"]) {
   background-color: var(--accent) !important;
   color: #0b1020 !important;
@@ -1532,3 +1532,498 @@ body.lg-pro.lg-refract .card {
   backdrop-filter: url(#lg-refract) blur(12px) saturate(2) brightness(1.06);
 }
 body.lg-pro.no-anim #root::before { animation: none; }
+
+/* ============================================================
+   ⭐ VIP-КОЛЛЕКЦИЯ 2.0 (v17.17, только премиум)
+   Прокачанные шесть VIP-тем, четыре новые и их живые эффекты.
+   Частицы и сцены рисует PremiumThemeLayer (src/components/PremiumThemeLayer.tsx):
+   слой .pfx лежит под #root, нажатиям не мешает.
+   ============================================================ */
+
+/* ---------- Слой живых эффектов ---------- */
+.pfx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; }
+.pfx-p { position: absolute; display: block; will-change: transform, opacity; animation-iteration-count: infinite; }
+.pfx-fall .pfx-p { top: -40px; animation-name: pfxFall; animation-timing-function: linear; }
+.pfx-rise .pfx-p { bottom: -120px; animation-name: pfxRise; animation-timing-function: linear; }
+.pfx-twinkle .pfx-p { animation-name: pfxTwinkle; animation-timing-function: ease-in-out; }
+@keyframes pfxFall {
+  0% { transform: translate3d(0, -5vh, 0) rotate3d(1, 1, 0, 0deg); }
+  50% { transform: translate3d(calc(var(--drift) * 0.6), 55vh, 0) rotate3d(1, 0.4, 0.2, calc(var(--spin) * 0.5)); }
+  100% { transform: translate3d(var(--drift), 112vh, 0) rotate3d(1, 0.4, 0.2, var(--spin)); }
+}
+@keyframes pfxRise {
+  0% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0; }
+  10% { opacity: 1; }
+  50% { transform: translate3d(calc(var(--drift) * 0.5), -60vh, 0) scale(1); }
+  90% { opacity: 1; }
+  100% { transform: translate3d(var(--drift), -125vh, 0) scale(1.1); opacity: 0; }
+}
+@keyframes pfxTwinkle {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0) rotate(0deg); opacity: 0; }
+  45% { opacity: 1; }
+  50% { transform: translate3d(calc(var(--drift) * 0.08), -14px, 0) scale(1) rotate(45deg); opacity: 1; }
+  60% { opacity: 0.9; }
+}
+/* четырёхлучевая звёздочка: золото, голограмма, бриллианты */
+.pfx-gold .pfx-p, .pfx-prism .pfx-p, .pfx-diamonds .pfx-p {
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  background: radial-gradient(circle, #fff 0 18%, var(--c) 45%);
+}
+.pfx-gold .pfx-p { width: 10px !important; height: 10px !important; transform-origin: center; }
+.pfx-gold .pfx-p:nth-child(3n) { width: 6px !important; height: 6px !important; }
+.pfx-diamonds .pfx-p { width: 14px !important; height: 14px !important; filter: brightness(1.4); }
+.pfx-diamonds .pfx-p:nth-child(4n) { width: 22px !important; height: 22px !important; }
+.pfx-prism .pfx-p { width: 12px !important; height: 12px !important; animation-name: pfxTwinkle, pfxHue; animation-duration: inherit, 5s; }
+@keyframes pfxHue { to { filter: hue-rotate(360deg); } }
+/* лепестки сакуры */
+.pfx-petals .pfx-p {
+  border-radius: 150% 0 150% 0 / 100% 0 100% 0;
+  background: linear-gradient(135deg, var(--c), #fff 85%);
+  box-shadow: inset -1px -1px 2px rgba(219, 39, 119, 0.25);
+  opacity: 0.9;
+}
+/* огни города: тёплые размытые пятна */
+.pfx-city .pfx-p { border-radius: 50%; background: var(--c); filter: blur(2px); opacity: 0.55; box-shadow: 0 0 12px var(--c); }
+/* пар над кофе */
+.pfx-steam .pfx-p {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 240, 225, 0.16), transparent);
+  filter: blur(6px);
+  animation-name: pfxSteam;
+  animation-timing-function: ease-out;
+}
+@keyframes pfxSteam {
+  0% { transform: translate3d(0, 0, 0) scale(0.5, 0.8); opacity: 0; }
+  20% { opacity: 1; }
+  60% { transform: translate3d(calc(var(--drift) * 0.4), -45vh, 0) scale(1.1, 1.4); opacity: 0.7; }
+  100% { transform: translate3d(var(--drift), -80vh, 0) scale(1.6, 2); opacity: 0; }
+}
+/* обрывки крафт-бумаги */
+.pfx-paper .pfx-p { background: var(--c); border: 1px solid rgba(122, 90, 58, 0.35); border-radius: 1px; box-shadow: 1px 1px 0 rgba(59, 42, 26, 0.15); opacity: 0.85; }
+.pfx-paper .pfx-p:nth-child(3n) { border-radius: 50%; background: #a0442c; border: 0; width: 6px !important; height: 6px !important; }
+/* пузырьки в мятной воде */
+.pfx-bubbles .pfx-p {
+  border-radius: 50%;
+  border: 1px solid rgba(5, 150, 105, 0.35);
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.95) 0 14%, rgba(167, 243, 208, 0.35) 40%, rgba(255, 255, 255, 0.1) 70%);
+  animation-name: pfxBubble;
+  animation-timing-function: ease-in;
+}
+@keyframes pfxBubble {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  10% { opacity: 1; }
+  25% { transform: translate3d(14px, -30vh, 0); }
+  50% { transform: translate3d(-10px, -60vh, 0); }
+  75% { transform: translate3d(12px, -90vh, 0); opacity: 1; }
+  100% { transform: translate3d(0, -125vh, 0); opacity: 0; }
+}
+/* неоновый дождь: косые светящиеся штрихи */
+.pfx-rain .pfx-p {
+  margin-left: 14vh;
+  border-radius: 2px;
+  background: linear-gradient(180deg, transparent, var(--c));
+  box-shadow: 0 0 6px var(--c);
+  opacity: 0.55;
+  animation-name: pfxRain;
+}
+@keyframes pfxRain {
+  from { transform: translate3d(0, -8vh, 0) rotate(14deg); }
+  to { transform: translate3d(-29vh, 116vh, 0) rotate(14deg); }
+}
+/* сусальное золото: неровные хлопья */
+.pfx-goldleaf .pfx-p {
+  clip-path: polygon(10% 20%, 45% 0, 90% 15%, 100% 60%, 70% 100%, 25% 90%, 0 55%);
+  background: linear-gradient(135deg, #f5e3a3, var(--c) 50%, #8a6d1f);
+  opacity: 0.85;
+}
+
+/* сцены */
+.pfx-sweep {
+  position: absolute; inset: -20% -60%;
+  background: linear-gradient(105deg, transparent 42%, rgba(241, 210, 122, 0.09) 48%, rgba(255, 243, 196, 0.16) 50%, rgba(241, 210, 122, 0.09) 52%, transparent 58%);
+  animation: pfxSweep 11s ease-in-out infinite;
+}
+.pfx-sweep-soft { background: linear-gradient(105deg, transparent 42%, rgba(200, 162, 74, 0.1) 49%, rgba(255, 255, 255, 0.35) 50%, rgba(200, 162, 74, 0.1) 51%, transparent 58%); animation-duration: 14s; }
+@keyframes pfxSweep { 0%, 15% { transform: translateX(-45%); } 65%, 100% { transform: translateX(45%); } }
+.pfx-sun {
+  position: absolute; right: 12%; bottom: 10vh; width: 38vmin; height: 38vmin; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #fff4c2 0, #ffd27f 30%, #ff8a4c 62%, rgba(255, 94, 98, 0) 72%);
+  box-shadow: 0 0 120px 40px rgba(255, 138, 76, 0.35);
+  animation: pfxSun 40s ease-in-out infinite alternate;
+}
+@keyframes pfxSun { from { transform: translateY(-6vh) scale(1); } to { transform: translateY(6vh) scale(1.06); filter: saturate(1.3) hue-rotate(-12deg); } }
+.pfx-branch { position: absolute; top: -6px; right: -8px; width: min(46vw, 260px); height: auto; opacity: 0.9; filter: drop-shadow(0 4px 8px rgba(219, 39, 119, 0.18)); transform-origin: 100% 0; animation: pfxBranch 7s ease-in-out infinite alternate; }
+@keyframes pfxBranch { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+.pfx-caustics {
+  position: absolute; inset: -20%;
+  background:
+    radial-gradient(30% 22% at 20% 30%, rgba(110, 231, 183, 0.28), transparent 70%),
+    radial-gradient(26% 20% at 75% 60%, rgba(52, 211, 153, 0.22), transparent 70%),
+    radial-gradient(22% 18% at 40% 85%, rgba(167, 243, 208, 0.3), transparent 70%);
+  animation: pfxCaustics 16s ease-in-out infinite alternate;
+}
+@keyframes pfxCaustics { to { transform: translate(6%, -5%) rotate(10deg) scale(1.1); } }
+.pfx-holo {
+  position: absolute; inset: 0;
+  background: linear-gradient(115deg, #ff9de2, #9dfcff, #c4a1ff, #fff59d, #a7ffb5, #ff9de2);
+  background-size: 400% 400%;
+  mix-blend-mode: soft-light;
+  opacity: 0.55;
+  animation: pfxHoloShift 16s linear infinite;
+}
+@keyframes pfxHoloShift { from { background-position: 0% 50%; } to { background-position: 400% 50%; } }
+.pfx-rays {
+  position: absolute; left: 50%; top: -60vmax; width: 120vmax; height: 120vmax; margin-left: -60vmax;
+  background: repeating-conic-gradient(from 0deg, rgba(191, 219, 254, 0.07) 0 4deg, transparent 4deg 14deg);
+  -webkit-mask: radial-gradient(circle, #000 0, transparent 70%); mask: radial-gradient(circle, #000 0, transparent 70%);
+  animation: pfxRays 90s linear infinite;
+}
+@keyframes pfxRays { to { transform: rotate(360deg); } }
+.pfx-glow {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 30vh;
+  background:
+    radial-gradient(60% 70% at 25% 100%, rgba(255, 46, 136, 0.35), transparent 70%),
+    radial-gradient(55% 60% at 80% 100%, rgba(34, 243, 255, 0.28), transparent 70%);
+  animation: pfxNeonFlicker 6s steps(1) infinite;
+}
+@keyframes pfxNeonFlicker { 0%, 100% { opacity: 1; } 41% { opacity: 0.6; } 42% { opacity: 1; } 43% { opacity: 0.5; } 44% { opacity: 1; } 78% { opacity: 0.85; } }
+body.no-anim .pfx, body.low .pfx { display: none; }
+@media (prefers-reduced-motion: reduce) { .pfx { display: none; } }
+
+/* ---------- ПОЛНОЧЬ И ЗОЛОТО 2.0 ---------- */
+@keyframes vipGoldText { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
+body.theme-midnight_gold h1, body.theme-midnight_gold h2 {
+  background: linear-gradient(100deg, #b8860b, #f1d27a 25%, #fff3c4 40%, #d4af37 55%, #b8860b 75%, #f1d27a);
+  background-size: 200% auto;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: vipGoldText 7s linear infinite;
+}
+/* ар-деко уголки на карточках */
+body.theme-midnight_gold .card::before {
+  content: ""; position: absolute; inset: 6px; pointer-events: none; opacity: 0.85;
+  background:
+    linear-gradient(#d4af37, #d4af37) top left / 16px 1px no-repeat,
+    linear-gradient(#d4af37, #d4af37) top left / 1px 16px no-repeat,
+    linear-gradient(#d4af37, #d4af37) top right / 16px 1px no-repeat,
+    linear-gradient(#d4af37, #d4af37) top right / 1px 16px no-repeat,
+    linear-gradient(#d4af37, #d4af37) bottom left / 16px 1px no-repeat,
+    linear-gradient(#d4af37, #d4af37) bottom left / 1px 16px no-repeat,
+    linear-gradient(#d4af37, #d4af37) bottom right / 16px 1px no-repeat,
+    linear-gradient(#d4af37, #d4af37) bottom right / 1px 16px no-repeat;
+}
+body.theme-midnight_gold .card { background: linear-gradient(180deg, rgba(212, 175, 55, 0.05), rgba(255, 255, 255, 0.015)), rgba(12, 12, 14, 0.7); }
+@keyframes vipBtnShine { 0%, 30% { background-position: 120% 0; } 70%, 100% { background-position: -120% 0; } }
+body.theme-midnight_gold .btn:not(.darkBtn) {
+  background: linear-gradient(110deg, #b8860b 0%, #e6c35c 35%, #fff6d5 50%, #e6c35c 65%, #b8860b 100%);
+  background-size: 250% 100%;
+  animation: vipBtnShine 4.5s ease-in-out infinite;
+  box-shadow: 0 0 0 1px rgba(241, 210, 122, 0.5), 0 8px 24px rgba(212, 175, 55, 0.2);
+}
+@keyframes vipGoldPulse { 0%, 100% { box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.4), 0 0 18px rgba(212, 175, 55, 0.12); } 50% { box-shadow: 0 0 0 1px rgba(241, 210, 122, 0.8), 0 0 32px rgba(212, 175, 55, 0.3); } }
+body.theme-midnight_gold .bellWidget { animation: vipGoldPulse 4s ease-in-out infinite; }
+body.theme-midnight_gold .lesson.current { background: rgba(212, 175, 55, 0.08); box-shadow: inset 3px 0 0 #d4af37; }
+body.theme-midnight_gold .lesson.current .num { background: #d4af37; color: #0a0a0c; }
+body.theme-midnight_gold .nav-bar { box-shadow: 0 -1px 0 rgba(212, 175, 55, 0.25), 0 14px 40px rgba(0, 0, 0, 0.7); }
+
+/* ---------- ЗАКАТНЫЙ ГОРОД 2.0 ---------- */
+body.theme-sunset_city::before { z-index: 1; }
+/* горящие окна в небоскрёбах (маска — те же дома) */
+body.theme-sunset_city::after {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 22vh; z-index: 1; pointer-events: none;
+  background:
+    radial-gradient(circle, rgba(255, 214, 120, 0.95) 0 1.2px, transparent 1.8px) 0 0 / 9px 12px,
+    radial-gradient(circle, rgba(255, 170, 110, 0.9) 0 1.2px, transparent 1.8px) 4px 6px / 13px 18px;
+  -webkit-mask:
+    linear-gradient(#000, #000) 1% 100% / 7% 50% no-repeat, linear-gradient(#000, #000) 9% 100% / 5% 75% no-repeat,
+    linear-gradient(#000, #000) 16% 100% / 8% 35% no-repeat, linear-gradient(#000, #000) 27% 100% / 4% 90% no-repeat,
+    linear-gradient(#000, #000) 34% 100% / 10% 55% no-repeat, linear-gradient(#000, #000) 47% 100% / 6% 70% no-repeat,
+    linear-gradient(#000, #000) 56% 100% / 9% 40% no-repeat, linear-gradient(#000, #000) 68% 100% / 5% 85% no-repeat,
+    linear-gradient(#000, #000) 76% 100% / 8% 50% no-repeat, linear-gradient(#000, #000) 87% 100% / 4% 65% no-repeat;
+  mask:
+    linear-gradient(#000, #000) 1% 100% / 7% 50% no-repeat, linear-gradient(#000, #000) 9% 100% / 5% 75% no-repeat,
+    linear-gradient(#000, #000) 16% 100% / 8% 35% no-repeat, linear-gradient(#000, #000) 27% 100% / 4% 90% no-repeat,
+    linear-gradient(#000, #000) 34% 100% / 10% 55% no-repeat, linear-gradient(#000, #000) 47% 100% / 6% 70% no-repeat,
+    linear-gradient(#000, #000) 56% 100% / 9% 40% no-repeat, linear-gradient(#000, #000) 68% 100% / 5% 85% no-repeat,
+    linear-gradient(#000, #000) 76% 100% / 8% 50% no-repeat, linear-gradient(#000, #000) 87% 100% / 4% 65% no-repeat;
+  opacity: 0.7;
+  animation: vipWindows 9s steps(1) infinite;
+}
+@keyframes vipWindows { 0%, 100% { opacity: 0.7; } 33% { opacity: 0.55; } 34% { opacity: 0.78; } 66% { opacity: 0.62; } }
+body.theme-sunset_city h1, body.theme-sunset_city h2 {
+  background: linear-gradient(90deg, #ffd27f, #ff8a65 50%, #ff9ec4);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 10px rgba(255, 94, 98, 0.35));
+}
+body.theme-sunset_city .card { background: linear-gradient(180deg, rgba(42, 17, 85, 0.5), rgba(30, 10, 50, 0.62)); box-shadow: inset 0 1px 0 rgba(255, 210, 127, 0.25), var(--sh); }
+body.theme-sunset_city .btn:not(.darkBtn) { box-shadow: 0 6px 20px rgba(255, 94, 98, 0.35); }
+body.theme-sunset_city .lesson.current { box-shadow: inset 3px 0 0 #ff8a65, 0 0 18px rgba(255, 138, 101, 0.25); }
+
+/* ---------- ЦВЕТУЩАЯ ВИШНЯ 2.0 ---------- */
+body.theme-blossom h1, body.theme-blossom h2 { font-family: Georgia, "Times New Roman", serif !important; color: #9d174d; }
+body.theme-blossom .card::before { content: "🌸"; position: absolute; top: -9px; right: 14px; font-size: 16px; line-height: 1; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(219, 39, 119, 0.25)); transform: rotate(-12deg); }
+body.theme-blossom .card { box-shadow: 0 12px 30px rgba(219, 39, 119, 0.12), inset 0 1px 0 #fff; }
+body.theme-blossom .btn:not(.darkBtn) { box-shadow: 0 8px 20px rgba(236, 72, 153, 0.3); }
+body.theme-blossom .lesson.current { background: rgba(249, 168, 212, 0.25); box-shadow: inset 3px 0 0 #db2777; }
+
+/* ---------- КОФЕЙНЯ 2.0 ---------- */
+body.theme-mocha {
+  background:
+    radial-gradient(ellipse at 85% 0%, rgba(224, 169, 109, 0.2), transparent 45%),
+    radial-gradient(ellipse at 0% 100%, rgba(139, 69, 19, 0.28), transparent 50%),
+    radial-gradient(ellipse 5px 8px at 12px 14px, rgba(224, 169, 109, 0.1) 60%, transparent 70%) 0 0 / 46px 52px,
+    radial-gradient(ellipse 5px 8px at 35px 40px, rgba(224, 169, 109, 0.07) 60%, transparent 70%) 0 0 / 46px 52px,
+    #1a120d !important;
+}
+body.theme-mocha h1, body.theme-mocha h2 { color: #f0c896; font-style: italic; }
+/* сливочная пенка сверху карточки */
+body.theme-mocha .card::before {
+  content: ""; position: absolute; left: 18px; right: 18px; top: -1px; height: 3px; border-radius: 0 0 6px 6px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #f5e9dc 20%, #e0a96d 50%, #f5e9dc 80%, transparent);
+  opacity: 0.6;
+}
+body.theme-mocha .card { background: linear-gradient(180deg, rgba(224, 169, 109, 0.08), rgba(255, 240, 225, 0.03)), rgba(26, 18, 13, 0.6); }
+body.theme-mocha .lesson.current { background: rgba(224, 169, 109, 0.12); box-shadow: inset 3px 0 0 #e0a96d; }
+body.theme-mocha .btn:not(.darkBtn) { box-shadow: 0 6px 18px rgba(168, 105, 58, 0.35); }
+
+/* ---------- КРАФТ 2.0 ---------- */
+body.theme-kraft {
+  background:
+    radial-gradient(rgba(122, 90, 58, 0.12) 1px, transparent 1px) 0 0 / 6px 6px,
+    repeating-linear-gradient(93deg, rgba(122, 90, 58, 0.04) 0 2px, transparent 2px 9px),
+    #d9c4a0 !important;
+}
+/* полоска скотча сверху карточки */
+body.theme-kraft .card::before {
+  content: ""; position: absolute; top: -10px; left: 50%; width: 86px; height: 20px; pointer-events: none;
+  transform: translateX(-50%) rotate(-3deg);
+  background: repeating-linear-gradient(45deg, rgba(160, 68, 44, 0.45) 0 6px, rgba(243, 233, 214, 0.6) 6px 12px);
+  box-shadow: 0 1px 2px rgba(59, 42, 26, 0.2);
+  opacity: 0.85;
+}
+body.theme-kraft .card:nth-child(2n)::before { transform: translateX(-50%) rotate(2deg); left: 30%; }
+body.theme-kraft h1, body.theme-kraft h2 { text-decoration: underline wavy rgba(160, 68, 44, 0.55); text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
+body.theme-kraft .lesson.current { background: rgba(160, 68, 44, 0.1); outline: 2px dashed rgba(160, 68, 44, 0.5); outline-offset: -2px; }
+body.theme-kraft .lesson.current .num { background: #a0442c; color: #fff8ec; }
+
+/* ---------- МЯТНАЯ СВЕЖЕСТЬ 2.0 ---------- */
+body.theme-fresh_mint .card::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 22px 22px 0 0; pointer-events: none;
+  background: linear-gradient(90deg, #6ee7b7, #34d399, #a7f3d0, #059669);
+}
+body.theme-fresh_mint h1, body.theme-fresh_mint h2 { color: #047857; }
+body.theme-fresh_mint .btn:not(.darkBtn) { box-shadow: 0 8px 20px rgba(5, 150, 105, 0.25); }
+body.theme-fresh_mint .lesson.current { background: rgba(167, 243, 208, 0.45); box-shadow: inset 3px 0 0 #059669; }
+body.theme-fresh_mint .lesson.current .num { background: #059669; color: #fff; }
+
+/* ---------- ГОЛОГРАММА (новая) ---------- */
+body.theme-holo {
+  --b1: #0c0a1e; --b2: #14112e; --b3: #090716;
+  --card: rgba(16, 13, 40, 0.62); --card-hover: rgba(24, 20, 56, 0.72);
+  --line: rgba(196, 161, 255, 0.4); --muted: #d5ccff; --ink: #f5f3ff; --txt: #ffffff;
+  --accent: #c4a1ff; --accent-rgb: 196, 161, 255;
+  --sh: 0 16px 40px rgba(10, 5, 30, 0.55);
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(255, 157, 226, 0.32), transparent 45%),
+    radial-gradient(ellipse at 100% 30%, rgba(157, 252, 255, 0.26), transparent 45%),
+    radial-gradient(ellipse at 40% 100%, rgba(196, 161, 255, 0.32), transparent 50%),
+    radial-gradient(ellipse at 90% 100%, rgba(255, 245, 157, 0.18), transparent 40%),
+    #0c0a1e !important;
+}
+@keyframes vipHolo { from { background-position: 0 0, 0% 50%; } to { background-position: 0 0, 300% 50%; } }
+body.theme-holo .card {
+  border: 1.5px solid transparent;
+  border-radius: 22px;
+  background:
+    linear-gradient(rgba(16, 13, 40, 0.78), rgba(16, 13, 40, 0.78)) padding-box,
+    linear-gradient(115deg, #ff9de2, #9dfcff, #c4a1ff, #fff59d, #a7ffb5, #ff9de2) border-box;
+  background-size: 100% 100%, 300% 100%;
+  animation: vipHolo 10s linear infinite;
+  backdrop-filter: blur(14px);
+}
+body.theme-holo h1, body.theme-holo h2 {
+  background: linear-gradient(90deg, #ff9de2, #9dfcff, #c4a1ff, #fff59d, #ff9de2);
+  background-size: 200% auto;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: vipGoldText 6s linear infinite;
+}
+body.theme-holo .btn:not(.darkBtn) {
+  background: linear-gradient(115deg, #ff9de2, #9dfcff, #c4a1ff, #fff59d, #ff9de2);
+  background-size: 300% 100%;
+  color: #1a1033;
+  animation: vipGoldText 6s linear infinite;
+  box-shadow: 0 8px 24px rgba(196, 161, 255, 0.35);
+}
+body.theme-holo .btn.darkBtn { background: rgba(255, 255, 255, 0.07); color: #f5f3ff; }
+body.theme-holo .num { border-radius: 50%; background: conic-gradient(from 90deg, #ff9de2, #9dfcff, #c4a1ff, #fff59d, #ff9de2); color: #1a1033; }
+body.theme-holo .bellWidget { border-color: rgba(196, 161, 255, 0.7); background: linear-gradient(135deg, rgba(255, 157, 226, 0.15), rgba(157, 252, 255, 0.12)); }
+body.theme-holo .lesson.current { box-shadow: 0 0 0 1.5px rgba(196, 161, 255, 0.7), 0 0 22px rgba(157, 252, 255, 0.25); }
+body.theme-holo .nav-bar { border-radius: 24px; background: rgba(12, 10, 30, 0.9); border-color: rgba(196, 161, 255, 0.45); }
+body.theme-holo .nav-bar button.active { color: #9dfcff; }
+
+/* ---------- КОРОЛЕВСКИЙ САПФИР (новая) ---------- */
+body.theme-sapphire {
+  --b1: #050a24; --b2: #0a1440; --b3: #030617;
+  --card: rgba(15, 30, 90, 0.5); --card-hover: rgba(22, 42, 115, 0.62);
+  --line: rgba(191, 219, 254, 0.38); --muted: #bfdbfe; --ink: #eff6ff; --txt: #f8fbff;
+  --accent: #93c5fd; --accent-rgb: 147, 197, 253;
+  --sh: 0 18px 44px rgba(2, 6, 23, 0.65);
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(59, 130, 246, 0.45), transparent 55%),
+    radial-gradient(ellipse at 0% 100%, rgba(30, 64, 175, 0.35), transparent 50%),
+    linear-gradient(180deg, #0a1440, #050a24 60%, #030617) !important;
+}
+body.theme-sapphire h1, body.theme-sapphire h2 {
+  font-family: Georgia, "Times New Roman", serif !important;
+  letter-spacing: 0.03em;
+  background: linear-gradient(100deg, #94a3b8, #ffffff 35%, #bfdbfe 50%, #e2e8f0 65%, #94a3b8);
+  background-size: 200% auto;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: vipGoldText 8s linear infinite;
+}
+/* грани камня: светлые полосы внутри карточки */
+body.theme-sapphire .card {
+  border-radius: 16px;
+  border: 1px solid rgba(191, 219, 254, 0.35);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0 18%, transparent 18% 48%, rgba(255, 255, 255, 0.04) 48% 62%, transparent 62%),
+    linear-gradient(180deg, rgba(30, 64, 175, 0.45), rgba(10, 20, 64, 0.55));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 0 1px rgba(147, 197, 253, 0.06), var(--sh);
+  backdrop-filter: blur(12px);
+}
+body.theme-sapphire .btn:not(.darkBtn) {
+  background: linear-gradient(135deg, #1e3a8a, #2563eb 50%, #60a5fa);
+  color: #fff;
+  box-shadow: 0 0 0 1px rgba(226, 232, 240, 0.55), 0 8px 24px rgba(37, 99, 235, 0.4);
+}
+body.theme-sapphire .btn.darkBtn { background: rgba(191, 219, 254, 0.06); color: #e2e8f0; border: 1px solid rgba(191, 219, 254, 0.3); }
+body.theme-sapphire .num { border-radius: 8px; background: linear-gradient(135deg, #e2e8f0, #94a3b8); color: #0a1440; }
+body.theme-sapphire .lesson.current .num { background: linear-gradient(135deg, #60a5fa, #1d4ed8); color: #fff; }
+body.theme-sapphire .bellWidget { border-color: rgba(226, 232, 240, 0.7); background: linear-gradient(135deg, rgba(37, 99, 235, 0.25), rgba(15, 30, 90, 0.4)); }
+body.theme-sapphire .nav-bar { background: rgba(5, 10, 36, 0.92); border-color: rgba(191, 219, 254, 0.35); }
+body.theme-sapphire .nav-bar button.active { color: #bfdbfe; }
+
+/* ---------- НЕОНОВЫЙ ДОЖДЬ (новая) ---------- */
+body.theme-neon_rain {
+  --b1: #07040f; --b2: #12061f; --b3: #1a0630;
+  --card: rgba(12, 6, 28, 0.72); --card-hover: rgba(20, 10, 40, 0.82);
+  --line: rgba(255, 46, 136, 0.45); --muted: #f5c2e7; --ink: #fdf4ff; --txt: #fdf4ff;
+  --accent: #22f3ff; --accent-rgb: 34, 243, 255;
+  --sh: 0 0 24px rgba(255, 46, 136, 0.15);
+  background:
+    radial-gradient(ellipse at 20% 100%, rgba(255, 46, 136, 0.3), transparent 50%),
+    radial-gradient(ellipse at 85% 90%, rgba(34, 243, 255, 0.2), transparent 45%),
+    linear-gradient(180deg, #07040f 0%, #12061f 55%, #2a0838 100%) !important;
+}
+@keyframes vipNeonFlicker { 0%, 18%, 22%, 62%, 64%, 100% { opacity: 1; } 20%, 63% { opacity: 0.55; } }
+body.theme-neon_rain h1, body.theme-neon_rain h2 {
+  color: #e0fdff;
+  text-shadow: 0 0 4px #22f3ff, 0 0 12px #22f3ff, 0 0 26px rgba(34, 243, 255, 0.6);
+  animation: vipNeonFlicker 7s linear infinite;
+}
+body.theme-neon_rain .card {
+  border-radius: 10px;
+  border: 1px solid rgba(255, 46, 136, 0.65);
+  box-shadow: 0 0 0 1px rgba(255, 46, 136, 0.15), 0 0 18px rgba(255, 46, 136, 0.25), inset 0 0 18px rgba(255, 46, 136, 0.08);
+  backdrop-filter: blur(8px);
+}
+body.theme-neon_rain .btn:not(.darkBtn) { border-radius: 8px; background: linear-gradient(135deg, #ff2e88, #a855f7); color: #fff; box-shadow: 0 0 16px rgba(255, 46, 136, 0.55); }
+body.theme-neon_rain .btn.darkBtn { background: rgba(34, 243, 255, 0.06); color: #a5f3fc; border: 1px solid rgba(34, 243, 255, 0.45); }
+body.theme-neon_rain .num { border-radius: 6px; background: transparent; color: #22f3ff; border: 1px solid #22f3ff; box-shadow: 0 0 8px rgba(34, 243, 255, 0.5); }
+body.theme-neon_rain .lesson.current { box-shadow: 0 0 0 1px #22f3ff, 0 0 20px rgba(34, 243, 255, 0.35); }
+body.theme-neon_rain .lesson.current .num { background: #22f3ff; color: #07040f; }
+body.theme-neon_rain .bellWidget { border-radius: 10px; border-color: #22f3ff; background: rgba(34, 243, 255, 0.06); box-shadow: 0 0 18px rgba(34, 243, 255, 0.25); }
+body.theme-neon_rain .nav-bar { border-radius: 12px; background: rgba(7, 4, 15, 0.92); border-color: rgba(255, 46, 136, 0.55); box-shadow: 0 0 22px rgba(255, 46, 136, 0.25); }
+body.theme-neon_rain .nav-bar button.active { color: #22f3ff; text-shadow: 0 0 8px #22f3ff; }
+
+/* ---------- МРАМОР (новая, светлая) ---------- */
+body.theme-marble {
+  --b1: #fafaf9; --b2: #f5f5f4; --b3: #e7e5e4;
+  --card: rgba(255, 255, 255, 0.9); --card-hover: #ffffff;
+  --line: rgba(176, 141, 58, 0.4); --muted: #57534e; --ink: #1c1917; --txt: #1c1917;
+  --accent: #b08d3a; --accent-rgb: 176, 141, 58;
+  --sh: 0 12px 30px rgba(68, 64, 60, 0.12);
+  background:
+    linear-gradient(118deg, transparent 30%, rgba(120, 113, 108, 0.16) 30.4%, transparent 31.2%),
+    linear-gradient(132deg, transparent 52%, rgba(120, 113, 108, 0.12) 52.3%, transparent 53%),
+    linear-gradient(64deg, transparent 70%, rgba(176, 141, 58, 0.22) 70.2%, transparent 70.6%),
+    linear-gradient(150deg, transparent 12%, rgba(120, 113, 108, 0.1) 12.3%, transparent 13%),
+    radial-gradient(ellipse at 20% 20%, rgba(214, 211, 209, 0.6), transparent 50%),
+    radial-gradient(ellipse at 80% 70%, rgba(231, 229, 228, 0.9), transparent 55%),
+    linear-gradient(160deg, #fafaf9, #e7e5e4) !important;
+  background-attachment: fixed !important;
+}
+body.theme-marble h1, body.theme-marble h2, body.theme-marble h3 {
+  font-family: Georgia, "Times New Roman", serif !important;
+  letter-spacing: 0.04em;
+}
+body.theme-marble h1, body.theme-marble h2 {
+  background: linear-gradient(100deg, #8a6d1f, #c8a24a 35%, #e9d38f 50%, #c8a24a 65%, #8a6d1f);
+  background-size: 200% auto;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: vipGoldText 8s linear infinite;
+}
+/* двойная рамка: белая подложка и тонкая золотая линия внутри */
+body.theme-marble .card {
+  border-radius: 12px;
+  border: 1px solid rgba(176, 141, 58, 0.45);
+  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.9), inset 0 0 0 5px rgba(200, 162, 74, 0.35), var(--sh);
+  backdrop-filter: blur(4px);
+}
+body.theme-marble .btn:not(.darkBtn) { border-radius: 10px; background: linear-gradient(135deg, #8a6d1f, #c8a24a 55%, #e9d38f); color: #fff; text-shadow: 0 1px 1px rgba(68, 50, 10, 0.4); box-shadow: 0 6px 18px rgba(176, 141, 58, 0.3); }
+body.theme-marble .btn.darkBtn { background: #fff; color: #1c1917; border: 1px solid rgba(176, 141, 58, 0.45); }
+body.theme-marble .num { border-radius: 8px; background: #1c1917; color: #e9d38f; }
+body.theme-marble .lesson.current { background: rgba(200, 162, 74, 0.12); box-shadow: inset 3px 0 0 #b08d3a; }
+body.theme-marble .bellWidget { border-color: #c8a24a; background: rgba(255, 255, 255, 0.85); }
+body.theme-marble .nav-bar { border-radius: 14px; background: rgba(255, 255, 255, 0.95); border-color: rgba(176, 141, 58, 0.45); }
+body.theme-marble .nav-bar button.active { color: #8a6d1f; }
+
+/* ---------- Свой цвет акцента (премиум): App.tsx ставит --accent, --accent-rgb, --accent-ink ---------- */
+body.custom-accent .btn:not(.darkBtn) {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #fff)) !important;
+  color: var(--accent-ink) !important;
+  -webkit-text-fill-color: currentColor;
+}
+body.custom-accent .lesson.current .num { background: var(--accent) !important; color: var(--accent-ink) !important; border-color: var(--accent) !important; }
+body.custom-accent .lesson.current { box-shadow: inset 3px 0 0 var(--accent), 0 0 18px rgba(var(--accent-rgb), 0.2) !important; }
+body.custom-accent .bellWidget { border-color: var(--accent) !important; }
+body.custom-accent .nav-bar button.active { color: var(--accent) !important; }
+body.custom-accent .choice.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+body.custom-accent :is([class~="bg-cyan-400"], [class~="bg-cyan-500"]) { background-color: var(--accent) !important; color: var(--accent-ink) !important; }
+
+/* ---------- Плитки VIP-тем в настройках и примерка ---------- */
+@keyframes vipTileBorder { to { background-position: 0 0, 200% 0; } }
+.vip-tile {
+  border: 2px solid transparent !important;
+  background:
+    linear-gradient(#0b1020, #0b1020) padding-box,
+    linear-gradient(110deg, #b8860b, #f1d27a, #fff3c4, #d4af37, #b8860b) border-box;
+  background-size: 100% 100%, 200% 100%;
+  animation: vipTileBorder 5s linear infinite;
+}
+.vip-tile.vip-active { box-shadow: 0 0 0 2px #f1d27a, 0 0 20px rgba(212, 175, 55, 0.45); }
+.vip-fx-badge {
+  position: absolute; top: 6px; right: 6px; z-index: 1;
+  font-size: 9px; font-weight: 900; line-height: 1; padding: 3px 6px; border-radius: 999px;
+  color: #1a1203; background: linear-gradient(135deg, #f1d27a, #d4af37);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.theme-trial-bar {
+  position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%);
+  z-index: 60; display: flex; align-items: center; gap: 8px;
+  max-width: calc(100% - 20px); padding: 6px 6px 6px 12px; border-radius: 999px; white-space: nowrap;
+  background: rgba(12, 10, 20, 0.92); color: #fff3c4; font-size: 12px; font-weight: 800;
+  border: 1px solid rgba(241, 210, 122, 0.6);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 20px rgba(212, 175, 55, 0.2);
+  backdrop-filter: blur(10px);
+  -webkit-text-fill-color: currentColor;
+}
+.theme-trial-bar button {
+  border: 0; cursor: pointer; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 900;
+  background: linear-gradient(135deg, #b8860b, #f1d27a); color: #1a1203;
+}
+.theme-trial-bar button.ghost { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
+/* «Экономия» и выключенные анимации: VIP-темы без переливов и мерцания */
+body:is(.low, .no-anim):is(.theme-midnight_gold, .theme-sunset_city, .theme-holo, .theme-sapphire, .theme-neon_rain, .theme-marble) :is(h1, h2, .card, .btn, .bellWidget) { animation: none !important; }
+body:is(.low, .no-anim) .vip-tile { animation: none; }

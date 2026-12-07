@@ -69,6 +69,7 @@ import {
 } from '../utils/privacy';
 import { THEMES } from '../data/themes';
 import { isMePremium, onPremiumLoaded } from '../services/premium';
+import { PREMIUM_ACCENTS } from '../utils/premium';
 import { useOnline } from '../utils/useOnline';
 import QRCode from 'qrcode';
 import { createTransfer } from '../services/transfer';
@@ -95,6 +96,8 @@ interface SettingsScreenProps {
   maintenanceMode?: boolean;
   onToggleMaintenanceMode?: (active: boolean) => void;
   onOpenMaintenanceScreen?: () => void;
+  onTryTheme?: (id: ThemeType) => void; // примерка VIP-темы без премиума
+  trialThemeId?: ThemeType | null;
   account?: Account | null;
   onOpenAccount?: () => void;
   onLogoutAccount?: () => void;
@@ -201,6 +204,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   maintenanceMode = false,
   onToggleMaintenanceMode,
   onOpenMaintenanceScreen,
+  onTryTheme,
+  trialThemeId = null,
 }) => {
   const [onlineOn, setOnlineOn] = useState(isOptedIn);
   // Премиум открывает VIP-темы; перерисовываемся, когда он выдан или истёк
@@ -553,69 +558,167 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             )}
           </div>
 
-          {/* Сетка тем с мини-превью */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
-            {THEMES.filter(
-              (t) => !searchQuery.trim() || `${t.name} ${t.desc}`.toLowerCase().includes(searchQuery.toLowerCase())
-            ).map((t) => {
-              const active = !settings.themeAuto && !settings.themeSchedule && settings.theme === t.id;
-              const locked = Boolean(t.vip && !premium);
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-pressed={active}
-                  className={`text-left rounded-2xl overflow-hidden border-2 transition-all cursor-pointer ${
-                    active ? 'border-cyan-400 scale-[1.02] shadow-lg' : 'border-transparent hover:scale-[1.01]'
-                  }`}
-                  onClick={() => {
-                    if (locked) {
-                      onShowToast('⭐ Эта тема только для премиума');
-                      doVibro(settings.vibro, 15);
-                      return;
-                    }
-                    onUpdateSettings({ theme: t.id, themeAuto: false, themeSchedule: false });
-                    playSound('settings', settings.soundProfile);
-                    doVibro(settings.vibro, 15);
-                    if (t.id === 'first') {
-                      onShowToast('📜 Пасхалка: добро пожаловать в первую версию приложения 5Б!');
-                      if (onNavigate) onNavigate('retroFirst');
-                    }
-                  }}
-                >
-                  {/* Мини-экран темы */}
-                  <div className="h-24 p-2.5 flex flex-col gap-1.5" style={{ background: t.preview.background }}>
-                    <div
-                      className="flex-1 p-2 flex flex-col justify-between"
-                      style={{
-                        background: t.preview.card,
-                        border: `1.5px solid ${t.preview.border}`,
-                        borderRadius: t.preview.radius,
-                        color: t.preview.text,
-                        fontFamily: t.preview.font,
-                      }}
-                    >
-                      <span className="text-[13px] font-bold leading-none">Аа 7А</span>
-                      <span
-                        className="self-start text-[9px] font-bold px-1.5 py-0.5"
-                        style={{ background: t.preview.accent, color: t.light ? '#fff' : '#000', borderRadius: t.preview.radius / 2 }}
-                      >
-                        10:45
-                      </span>
-                    </div>
-                  </div>
-                  <div className="p-2 bg-black/30">
-                    <div className="text-xs font-black text-white flex items-center gap-1">
-                      {active && <span>✓</span>}
-                      {t.vip && <span title={locked ? 'Только для премиума' : 'Премиум-тема'}>{locked ? '🔒' : '⭐'}</span>}
-                      <span className="truncate">{t.name}</span>
-                    </div>
-                    <div className="text-[10px] text-white/60 leading-tight line-clamp-2">{t.desc}</div>
-                  </div>
+          {/* ⭐ Премиум-оформление: свой акцент и живые эффекты */}
+          <div className="p-3 rounded-2xl border border-yellow-400/40 bg-gradient-to-br from-yellow-500/10 to-transparent space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span>
+                <span className="block text-xs font-black text-yellow-200">⭐ Премиум-оформление</span>
+                <span className="block text-[11px] text-white/60">
+                  {premium ? 'Свой цвет акцента для любой темы и живые эффекты VIP-тем' : 'С премиумом: 10 VIP-тем с живыми эффектами и свой цвет акцента'}
+                </span>
+              </span>
+              {!premium && onNavigate && (
+                <button type="button" className="btn !py-1.5 !px-3 !text-[11px] shrink-0" onClick={() => onNavigate('premium')}>
+                  Подробнее
                 </button>
-              );
-            })}
+              )}
+            </div>
+            <div>
+              <div className="text-[11px] font-bold text-white/80 mb-1.5">🎯 Цвет акцента {!premium && '🔒'}</div>
+              <div className="flex flex-wrap gap-1.5 items-center">
+                <button
+                  type="button"
+                  title="Как в теме"
+                  aria-pressed={!settings.premiumAccent}
+                  className={`h-7 px-2 rounded-full text-[10px] font-black border-2 ${!settings.premiumAccent ? 'border-white text-white' : 'border-white/20 text-white/60'}`}
+                  onClick={() => premium && onUpdateSettings({ premiumAccent: undefined })}
+                >
+                  Как в теме
+                </button>
+                {PREMIUM_ACCENTS.map((a) => {
+                  const on = settings.premiumAccent?.toLowerCase() === a.hex;
+                  return (
+                    <button
+                      key={a.hex}
+                      type="button"
+                      title={a.name}
+                      aria-label={a.name}
+                      aria-pressed={on}
+                      className={`w-7 h-7 rounded-full border-2 transition-transform ${on ? 'border-white scale-110' : 'border-white/20 hover:scale-105'} ${!premium ? 'opacity-50' : ''}`}
+                      style={{ background: a.hex, boxShadow: on ? `0 0 12px ${a.hex}` : undefined }}
+                      onClick={() => {
+                        if (!premium) {
+                          onShowToast('⭐ Свой цвет акцента — только с премиумом');
+                          doVibro(settings.vibro, 15);
+                          return;
+                        }
+                        onUpdateSettings({ premiumAccent: a.hex });
+                        doVibro(settings.vibro, 10);
+                      }}
+                    />
+                  );
+                })}
+                <label
+                  title="Любой цвет"
+                  className={`relative w-7 h-7 rounded-full border-2 border-white/20 overflow-hidden cursor-pointer ${!premium ? 'opacity-50' : ''}`}
+                  style={{ background: 'conic-gradient(#f43f5e,#facc15,#22c55e,#38bdf8,#a855f7,#f43f5e)' }}
+                >
+                  <input
+                    type="color"
+                    aria-label="Любой цвет"
+                    className="absolute inset-0 opacity-0 cursor-pointer"
+                    disabled={!premium}
+                    value={settings.premiumAccent || '#d4af37'}
+                    onChange={(e) => onUpdateSettings({ premiumAccent: e.target.value.toLowerCase() })}
+                  />
+                </label>
+              </div>
+            </div>
+            <label className={`flex items-center justify-between gap-3 ${premium ? 'cursor-pointer' : 'opacity-60'}`}>
+              <span>
+                <span className="block text-[11px] font-bold text-white/80">✨ Живые эффекты VIP-тем {!premium && '🔒'}</span>
+                <span className="block text-[10px] text-white/55">Золотая пыль, лепестки, пар, неоновый дождь… В «Экономии» выключены</span>
+              </span>
+              <input
+                type="checkbox"
+                className="w-5 h-5 shrink-0"
+                disabled={!premium}
+                checked={settings.premiumFx !== false}
+                onChange={(e) => onUpdateSettings({ premiumFx: e.target.checked })}
+              />
+            </label>
           </div>
+
+          {/* Сетка тем с мини-превью: сначала VIP-коллекция, потом остальные */}
+          {(['vip', 'all'] as const).map((group) => {
+            const list = THEMES.filter((t) => (group === 'vip' ? t.vip : !t.vip)).filter(
+              (t) => !searchQuery.trim() || `${t.name} ${t.desc} ${t.fx ?? ''}`.toLowerCase().includes(searchQuery.toLowerCase())
+            );
+            if (!list.length) return null;
+            return (
+              <div key={group} className="space-y-2 pt-1">
+                <div className={`text-[11px] font-black uppercase tracking-wider ${group === 'vip' ? 'text-yellow-200' : 'text-white/60'}`}>
+                  {group === 'vip' ? `⭐ VIP-коллекция · ${list.length}` : 'Все темы'}
+                </div>
+                {group === 'vip' && !premium && (
+                  <div className="text-[10px] text-white/55 -mt-1">Нажми на тему, чтобы примерить её на минуту бесплатно 👀</div>
+                )}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {list.map((t) => {
+                    const active = trialThemeId ? trialThemeId === t.id : !settings.themeAuto && !settings.themeSchedule && settings.theme === t.id;
+                    const locked = Boolean(t.vip && !premium);
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        aria-pressed={active}
+                        className={`relative text-left rounded-2xl overflow-hidden border-2 transition-all cursor-pointer ${
+                          t.vip ? `vip-tile ${active ? 'vip-active' : ''}` : ''
+                        } ${active ? 'border-cyan-400 scale-[1.02] shadow-lg' : 'border-transparent hover:scale-[1.01]'}`}
+                        onClick={() => {
+                          if (locked) {
+                            doVibro(settings.vibro, 15);
+                            if (onTryTheme) onTryTheme(t.id);
+                            else onShowToast('⭐ Эта тема только для премиума');
+                            return;
+                          }
+                          onUpdateSettings({ theme: t.id, themeAuto: false, themeSchedule: false });
+                          playSound('settings', settings.soundProfile);
+                          doVibro(settings.vibro, 15);
+                          if (t.id === 'first') {
+                            onShowToast('📜 Пасхалка: добро пожаловать в первую версию приложения 5Б!');
+                            if (onNavigate) onNavigate('retroFirst');
+                          }
+                        }}
+                      >
+                        {t.fx && <span className="vip-fx-badge">{t.fx}</span>}
+                        {/* Мини-экран темы */}
+                        <div className="h-24 p-2.5 flex flex-col gap-1.5" style={{ background: t.preview.background }}>
+                          <div
+                            className="flex-1 p-2 flex flex-col justify-between"
+                            style={{
+                              background: t.preview.card,
+                              border: `1.5px solid ${t.preview.border}`,
+                              borderRadius: t.preview.radius,
+                              color: t.preview.text,
+                              fontFamily: t.preview.font,
+                            }}
+                          >
+                            <span className="text-[13px] font-bold leading-none">Аа 7А</span>
+                            <span
+                              className="self-start text-[9px] font-bold px-1.5 py-0.5"
+                              style={{ background: t.preview.accent, color: t.light ? '#fff' : '#000', borderRadius: t.preview.radius / 2 }}
+                            >
+                              10:45
+                            </span>
+                          </div>
+                        </div>
+                        <div className="p-2 bg-black/30">
+                          <div className="text-xs font-black text-white flex items-center gap-1">
+                            {active && <span>✓</span>}
+                            {t.vip && <span title={locked ? 'Только для премиума' : 'Премиум-тема'}>{locked ? '🔒' : '⭐'}</span>}
+                            <span className="truncate">{t.name}</span>
+                          </div>
+                          <div className="text-[10px] text-white/60 leading-tight line-clamp-2">{t.desc}</div>
+                          {locked && <div className="text-[10px] font-black text-yellow-200 mt-0.5">👀 Примерить</div>}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
 
           {/* Качество графики */}
           <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2">

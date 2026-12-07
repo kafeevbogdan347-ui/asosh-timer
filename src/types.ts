@@ -58,6 +58,10 @@ export type ThemeType =
   | 'dark_matter_pulsar'
   | 'cyber_emerald_core'
   | 'first'
+  | 'holo'
+  | 'sapphire'
+  | 'neon_rain'
+  | 'marble'
   | 'hol_newyear'
   | 'hol_feb23'
   | 'hol_mar8'
@@ -135,6 +139,8 @@ export interface AppSettings {
   themeNightFrom?: string; // «20:00»
   themeNightTo?: string; // «07:00»
   themeAuto?: boolean; // тема как в системе: светлая днём, тёмная ночью
+  premiumAccent?: string; // премиум: свой цвет акцента «#rrggbb» поверх любой темы
+  premiumFx?: boolean; // премиум: живые эффекты VIP-тем (по умолчанию включены)
   compact: boolean;
   devicePC: boolean;
   perfLow: boolean;
