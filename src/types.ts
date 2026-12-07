@@ -414,4 +414,5 @@ export type ScreenId =
   | 'diary'
   | 'online'
   | 'account'
+  | 'premium'
 

@@ -96,6 +96,7 @@ interface ProfileScreenProps {
   viewedOnlineStats?: ViewedOnlineStats | null;
   isLoadingExternalProfile?: boolean;
   onBackFromViewedProfile?: () => void;
+  onOpenPremium?: () => void;
 }
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
@@ -109,6 +110,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   viewedOnlineStats = null,
   isLoadingExternalProfile = false,
   onBackFromViewedProfile,
+  onOpenPremium,
 }) => {
   const [myProfile, setMyProfile] = useState<UserProfile>(() => getMyProfile());
 
@@ -385,6 +387,21 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <span className="text-[11px] text-cyan-300 font-bold animate-pulse">Загрузка данных…</span>
         )}
       </div>
+
+      {!isViewingOther && onOpenPremium && (
+        <button
+          type="button"
+          onClick={onOpenPremium}
+          className="w-full p-3 rounded-2xl bg-gradient-to-r from-yellow-500/20 to-amber-600/20 border border-yellow-400/50 text-left flex items-center gap-3 hover:scale-[1.01] transition-transform"
+        >
+          <span className="text-2xl">⭐</span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-black text-yellow-200">{isPremiumUid(myProfile.id) ? 'Премиум активен' : 'Премиум'}</span>
+            <span className="block text-[11px] text-white/65">Значок, золотой ник, 500 сообщений Асошику и VIP-темы</span>
+          </span>
+          <span className="text-yellow-200 font-black">›</span>
+        </button>
+      )}
 
       {/* PROFILE CARD */}
       <div className="space-y-4">

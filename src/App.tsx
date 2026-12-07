@@ -77,6 +77,7 @@ import { AddUpdateScreen } from './screens/AddUpdateScreen';
 import { GamesScreen } from './screens/GamesScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { AboutScreen } from './screens/AboutScreen';
+import { PremiumScreen } from './screens/PremiumScreen';
 import { AchievementsScreen } from './screens/AchievementsScreen';
 import { GpaCalculatorScreen } from './screens/GpaCalculatorScreen';
 import { PortfolioScreen } from './screens/PortfolioScreen';
@@ -2882,6 +2883,7 @@ export default function App() {
             vibro={settings.vibro}
             onShowToast={showToast}
             onNavigateToChat={() => setCurrentScreen('chat')}
+            onOpenPremium={() => setCurrentScreen('premium')}
             onUnlockAchievement={handleUnlockAchievement}
             viewedProfile={viewedStudentProfile}
             viewedOnlineStats={viewedOnlineStats}
@@ -2895,6 +2897,8 @@ export default function App() {
             }}
           />
         )}
+
+        {currentScreen === 'premium' && <PremiumScreen onBack={() => setCurrentScreen('profile')} />}
 
         {currentScreen === 'about' && (
           <AboutScreen onBack={() => setCurrentScreen(cls ? 'main' : 'select')} />
