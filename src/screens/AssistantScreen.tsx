@@ -54,6 +54,7 @@ import {
 import { LANGS } from '../i18n';
 import type { ScreenId, SoundProfileType } from '../types';
 import { AssistantWidgetCard } from '../components/AssistantWidgets';
+import { followupSuggestions, eveningNudge } from '../utils/followups';
 
 const PDF_THUMB =
   'data:image/svg+xml;utf8,' +
@@ -70,6 +71,8 @@ interface AssistantScreenProps {
   agent?: (confirm: (text: string) => Promise<boolean>) => AgentHandlers;
   appLang?: string;
   onOpenScreen?: (screen: ScreenId) => void;
+  hwTomorrow?: string[]; // невыполненная ДЗ на завтра — для вечерней подсказки
+  nowHm?: string;
 }
 
 // Живой маскот Асошика с 5 эмоциональными состояниями: idle, thinking, listening, checking, happy
@@ -234,7 +237,10 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
   agent,
   appLang = 'ru',
   onOpenScreen,
+  hwTomorrow = [],
+  nowHm = '',
 }) => {
+  const nudge = eveningNudge(hwTomorrow, nowHm);
   const [pending, setPending] = useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
   const confirm = (text: string) => new Promise<boolean>((resolve) => setPending({ text, resolve }));
   const answerPending = (ok: boolean) => {
@@ -830,6 +836,20 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
                 Знаю расписание, звонки, оценки и домашку. Умею говорить живым голосом Gemini, проверять тетради по фото, рисовать картинки и схемы, собирать портфель и делать тесты.
               </span>
             </div>
+            {nudge && (
+              <div className="asoshik-confirm text-left">
+                <div className="text-xs font-black text-amber-300">🌙 Вечерняя подсказка</div>
+                <div className="text-sm font-bold mt-0.5">{nudge.text}</div>
+                <button
+                  type="button"
+                  className="btn green justify-center !py-2 text-sm min-h-[44px] mt-2 w-full"
+                  disabled={!available || busy}
+                  onClick={() => send(nudge.prompt)}
+                >
+                  Помоги спланировать вечер
+                </button>
+              </div>
+            )}
             <div className="flex flex-wrap justify-center gap-2">
               {SUGGESTIONS.map((s) => (
                 <button
@@ -894,6 +914,16 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
                     </div>
                   )}
                 </div>
+
+                {i === messages.length - 1 && !busy && available && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {followupSuggestions(m.text, { hadPhoto: m.hadPhoto, hasWidgets: Boolean(m.widgets?.length) }).map((f) => (
+                      <button key={f.label} type="button" className="asoshik-chip" onClick={() => send(f.prompt)}>
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {m.widgets && m.widgets.length > 0 && (
                   <div className="space-y-2">

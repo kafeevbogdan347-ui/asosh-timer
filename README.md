@@ -28,6 +28,10 @@ npm run dev            # http://localhost:3000
 
 Локальный запуск: `npm run build && cd desktop && npm install && npm start`.
 
+## Асошик: быстрые кнопки и вечерняя подсказка (v17.16)
+
+- `src/utils/followups.ts` — кнопки под последним ответом (`followupSuggestions`) и подсказка про ДЗ на завтра (`eveningNudge`, после 16:00). Подключено в `AssistantScreen.tsx`, данные `hwTomorrow` и `nowHm` приходят из `App.tsx`. Тесты: `tests/followups.test.mjs`.
+
 ## Игры: вызов дня и избранное (v17.15)
 
 - `src/services/dailyChallenge.ts` — вызов дня: игра по дате, цель 180 с игры, серия дней в `localStorage[asosh_daily]`. `src/utils/tttAi.ts` — ИИ крестиков (минимакс). Избранное: `asosh_games_fav`, последняя игра: `asosh_games_last`. Тесты: `tests/games.test.mjs`.
