@@ -47,6 +47,69 @@ export function resetRateLimits(): void {
   hits.clear();
 }
 
+// ---------- Дневной лимит Асошика (премиум) ----------
+
+export const DAILY_LIMIT_FREE = 100;
+export const DAILY_LIMIT_PREMIUM = 500;
+const EKB_OFFSET_MS = 5 * 3600_000; // школа живёт по Екатеринбургу (UTC+5)
+
+/** Дата YYYY-MM-DD по Екатеринбургу: новый день начинается в 19:00 UTC. */
+export function dayKeyEkb(now = Date.now()): string {
+  return new Date(now + EKB_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+const daily = new Map<string, number>();
+
+/** Учитывает сообщение. true — можно, false — лимит на сегодня исчерпан. */
+export function dailyAllow(uid: string, limit: number, now = Date.now()): boolean {
+  const day = dayKeyEkb(now);
+  if (daily.size > 20_000) {
+    for (const k of daily.keys()) if (!k.startsWith(day + ':')) daily.delete(k);
+    if (daily.size > 20_000) daily.clear();
+  }
+  const key = `${day}:${uid}`;
+  const n = (daily.get(key) || 0) + 1;
+  daily.set(key, n);
+  return n <= limit;
+}
+
+export function resetDaily(): void {
+  daily.clear();
+  statusCache.clear();
+}
+
+export interface UserStatus {
+  premiumUntil: number | null;
+  admin: boolean;
+}
+
+const statusCache = new Map<string, { v: UserStatus; exp: number }>();
+const STATUS_TTL_MS = 60_000;
+const databaseUrl = (): string => (process.env.FIREBASE_DATABASE_URL || process.env.VITE_FIREBASE_DATABASE_URL || '').trim().replace(/\/+$/, '');
+
+async function readDb(path: string, idToken: string): Promise<unknown> {
+  const res = await fetch(`${databaseUrl()}/${path}.json?auth=${encodeURIComponent(idToken)}`, { signal: AbortSignal.timeout(4000) });
+  if (!res.ok) throw new Error(`db ${res.status}`);
+  return res.json();
+}
+
+/** Премиум и админство пользователя из базы (токеном самого пользователя). Любая ошибка — обычный пользователь. */
+export async function fetchUserStatus(uid: string, idToken: string, now = Date.now()): Promise<UserStatus> {
+  const fallback: UserStatus = { premiumUntil: null, admin: false };
+  const cached = statusCache.get(uid);
+  if (cached && cached.exp > now) return cached.v;
+  if (!databaseUrl() || !/^[\w-]{1,128}$/.test(uid) || !idToken) return fallback;
+  try {
+    const [p, a] = await Promise.all([readDb(`asosh_premium/${uid}`, idToken), readDb(`asosh_admins/${uid}`, idToken).catch(() => null)]);
+    const v: UserStatus = { premiumUntil: typeof p === 'number' && Number.isFinite(p) ? p : null, admin: a === true };
+    if (statusCache.size > 5000) statusCache.clear();
+    statusCache.set(uid, { v, exp: now + STATUS_TTL_MS });
+    return v;
+  } catch {
+    return fallback;
+  }
+}
+
 // ---------- Проверка пользователя (Firebase ID-токен) ----------
 
 const tokenCache = new Map<string, { uid: string; exp: number }>();

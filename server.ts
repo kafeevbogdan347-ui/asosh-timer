@@ -14,17 +14,22 @@ import {
   type LiveServerMessage,
 } from '@google/genai';
 import {
+  DAILY_LIMIT_FREE,
+  DAILY_LIMIT_PREMIUM,
   MAX_REFERENCE_IMAGE_CHARS,
   MAX_WAV_CHARS,
   bearerToken,
   clampStreamBody,
   cleanLangName,
+  dailyAllow,
+  fetchUserStatus,
   firebaseApiKey,
   isAllowedOrigin,
   rateLimit,
   sanitizeSvg,
   verifyIdToken,
 } from './serverSecurity.ts';
+import { isPremiumActive } from './src/utils/premium.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -207,6 +212,7 @@ async function startServer() {
       res.status(429).json({ error: 'Слишком часто. Подожди минуту.' });
       return;
     }
+    res.locals.uid = uid;
     next();
   };
 
@@ -239,6 +245,20 @@ async function startServer() {
       return;
     }
     const { contents, systemInstruction, tools, modePreference, hasMedia, lastUserText, forceRoute } = clamped;
+
+    // Дневной лимит: 100 обычному, 500 премиуму, админам без лимита. База недоступна — считаем обычным.
+    const uid = String(res.locals.uid || '');
+    const status = await fetchUserStatus(uid, bearerToken(req.headers.authorization));
+    if (!status.admin) {
+      const premium = isPremiumActive(status.premiumUntil);
+      const limit = premium ? DAILY_LIMIT_PREMIUM : DAILY_LIMIT_FREE;
+      if (!dailyAllow(uid, limit)) {
+        res.status(429).json({
+          error: premium ? `Лимит на сегодня исчерпан (${limit} сообщений).` : `Лимит на сегодня исчерпан (${limit} сообщений). С премиумом — ${DAILY_LIMIT_PREMIUM}.`,
+        });
+        return;
+      }
+    }
 
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
