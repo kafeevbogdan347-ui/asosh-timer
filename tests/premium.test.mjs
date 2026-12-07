@@ -1,5 +1,6 @@
 // Логика премиума. Запуск: npm test
-import { PREMIUM_FOREVER, PREMIUM_WEEK_MS, isPremiumActive, extendPremium } from '../src/utils/premium.ts';
+import { readFileSync } from 'node:fs';
+import { PREMIUM_FOREVER, PREMIUM_WEEK_MS, isPremiumActive, extendPremium, VIP_THEME_IDS, resolveTheme, PREMIUM_PAYMENT_TEXT } from '../src/utils/premium.ts';
 
 let failed = 0;
 const ok = (name, cond, extra = '') => {
@@ -25,6 +26,15 @@ ok('extend: истёкший считается от now', extendPremium(500, 10
 ok('extend: остаток сохраняется', extendPremium(1000 + DAY, 1000, 7) === 1000 + 8 * DAY);
 ok('extend: потолок', extendPremium(PREMIUM_FOREVER - 1000, 1000, 7) === PREMIUM_FOREVER);
 ok('extend: навсегда остаётся навсегда', extendPremium(PREMIUM_FOREVER, 1000, 7) === PREMIUM_FOREVER);
+
+// VIP-темы
+ok('vip: шесть тем', VIP_THEME_IDS.length === 6);
+ok('vip: без премиума — Тёмная', resolveTheme('midnight_gold', false) === 'dark');
+ok('vip: с премиумом — своя', resolveTheme('midnight_gold', true) === 'midnight_gold');
+ok('vip: обычная тема не трогается', resolveTheme('light', false) === 'light');
+const themesSrc = readFileSync(new URL('../src/data/themes.ts', import.meta.url), 'utf8');
+for (const id of VIP_THEME_IDS) ok('vip-тема существует: ' + id, themesSrc.includes(`id: '${id}'`));
+ok('текст оплаты заполнен', PREMIUM_PAYMENT_TEXT.includes('СБП') && PREMIUM_PAYMENT_TEXT.length > 20);
 
 if (failed) {
   console.log(`premium: провалено ${failed}`);

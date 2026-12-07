@@ -68,6 +68,7 @@ import {
   PRIVACY_POLICY_URL,
 } from '../utils/privacy';
 import { THEMES } from '../data/themes';
+import { isMePremium, onPremiumLoaded } from '../services/premium';
 import { useOnline } from '../utils/useOnline';
 import QRCode from 'qrcode';
 import { createTransfer } from '../services/transfer';
@@ -202,6 +203,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onOpenMaintenanceScreen,
 }) => {
   const [onlineOn, setOnlineOn] = useState(isOptedIn);
+  // Премиум открывает VIP-темы; перерисовываемся, когда он выдан или истёк
+  const [, setPremiumRev] = useState(0);
+  useEffect(() => onPremiumLoaded(() => setPremiumRev((n) => n + 1)), []);
+  const premium = isMePremium();
   const [transferQr, setTransferQr] = useState('');
   const [transferBusy, setTransferBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -509,7 +514,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   <select className="w-full text-xs" value={settings.themeDay || 'minimal'} onChange={(e) => onUpdateSettings({ themeDay: e.target.value as ThemeType })}>
                     {THEMES.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.name}
+                        {t.vip && !premium ? '🔒 ' : ''}{t.name}
                       </option>
                     ))}
                   </select>
@@ -519,7 +524,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   <select className="w-full text-xs" value={settings.themeNight || 'dark'} onChange={(e) => onUpdateSettings({ themeNight: e.target.value as ThemeType })}>
                     {THEMES.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.name}
+                        {t.vip && !premium ? '🔒 ' : ''}{t.name}
                       </option>
                     ))}
                   </select>
@@ -554,6 +559,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               (t) => !searchQuery.trim() || `${t.name} ${t.desc}`.toLowerCase().includes(searchQuery.toLowerCase())
             ).map((t) => {
               const active = !settings.themeAuto && !settings.themeSchedule && settings.theme === t.id;
+              const locked = Boolean(t.vip && !premium);
               return (
                 <button
                   key={t.id}
@@ -563,6 +569,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     active ? 'border-cyan-400 scale-[1.02] shadow-lg' : 'border-transparent hover:scale-[1.01]'
                   }`}
                   onClick={() => {
+                    if (locked) {
+                      onShowToast('⭐ Эта тема только для премиума');
+                      doVibro(settings.vibro, 15);
+                      return;
+                    }
                     onUpdateSettings({ theme: t.id, themeAuto: false, themeSchedule: false });
                     playSound('settings', settings.soundProfile);
                     doVibro(settings.vibro, 15);
@@ -596,6 +607,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   <div className="p-2 bg-black/30">
                     <div className="text-xs font-black text-white flex items-center gap-1">
                       {active && <span>✓</span>}
+                      {t.vip && <span title={locked ? 'Только для премиума' : 'Премиум-тема'}>{locked ? '🔒' : '⭐'}</span>}
                       <span className="truncate">{t.name}</span>
                     </div>
                     <div className="text-[10px] text-white/60 leading-tight line-clamp-2">{t.desc}</div>

@@ -30,6 +30,7 @@ import { getMyProfile } from '../services/userService';
 import { fetchPublicProfile, getCachedPublicProfile } from '../services/profileSync';
 import { getProfileBadges } from '../utils/profileBadges';
 import { onAdminsLoaded, isMeAdmin } from '../services/admins';
+import { onPremiumLoaded, isPremiumUid } from '../services/premium';
 import { playSound, doVibro } from '../utils/audio';
 import { useOnline } from '../utils/useOnline';
 import { checkBeforePublish } from '../components/HumanCheck';
@@ -70,9 +71,11 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   useEffect(() => {
     const onProfUpdate = () => setUserProfile(getMyProfile());
     const unsubAdmins = onAdminsLoaded(() => setBadgeRev((n) => n + 1));
+    const unsubPremium = onPremiumLoaded(() => setBadgeRev((n) => n + 1));
     window.addEventListener('asosh-profile-updated', onProfUpdate);
     return () => {
       unsubAdmins();
+      unsubPremium();
       window.removeEventListener('asosh-profile-updated', onProfUpdate);
     };
   }, []);
@@ -478,6 +481,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
                   isSelf: isMe,
                 });
             const canOpenProfile = Boolean(!isAnon && (onOpenStudentProfile || (isMe && onOpenProfile)));
+            const senderPremium = !isAnon && isPremiumUid(isMe ? userProfile.id : senderPub?.id || msg.userId);
 
             const openSenderProfile = () => {
               if (!canOpenProfile) return;
@@ -525,7 +529,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
                       title="Открыть полный профиль ученика"
                       className="text-[11px] font-black text-cyan-300/95 hover:text-cyan-200 flex flex-wrap items-center gap-1 cursor-pointer transition-colors text-left !m-0 !p-0 !bg-transparent !border-0"
                     >
-                      <span className="hover:underline underline-offset-2">{msg.username || 'Ученик'}</span>
+                      <span className={`hover:underline underline-offset-2 ${senderPremium ? 'premium-nick' : ''}`}>{msg.username || 'Ученик'}</span>
                       {msg.handle && (
                         <span className="text-[9px] font-mono text-cyan-300/80 bg-cyan-500/15 border border-cyan-400/25 px-1.5 py-0.2 rounded-full">
                           @{senderHandle}
