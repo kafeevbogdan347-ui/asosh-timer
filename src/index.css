@@ -47,6 +47,22 @@ button, a, input, select, textarea {
   touch-action: manipulation;
 }
 
+/* Фон темы рисуется закреплённым слоем #app-bg (см. syncBackgroundLayer в App.tsx),
+   а не background-attachment: fixed — тот заставлял телефон перерисовывать страницу на каждой прокрутке */
+#app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-attachment: scroll !important;
+  transform: translateZ(0);
+  transition: background-color 0.3s ease;
+}
+html body.bg-layer.bg-layer {
+  background: transparent !important;
+  background-image: none !important;
+}
+
 body {
   margin: 0;
   color: var(--txt);
@@ -1115,7 +1131,12 @@ input:focus, select:focus, textarea:focus {
   position: fixed;
   left: 50%;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
+  /* свой слой на видеокарте: панель не перерисовывается и не «залипает» при прокрутке */
+  transform: translate3d(-50%, 0, 0);
+  will-change: transform;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  contain: layout paint;
   width: min(860px, calc(100% - 20px));
   display: grid;
   grid-template-columns: repeat(7, 1fr);

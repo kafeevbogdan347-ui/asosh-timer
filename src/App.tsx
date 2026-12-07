@@ -136,6 +136,33 @@ import {
 import { subscribeScheduleChanges, ChangesMap, MAX_CHANGE_LESSONS } from './services/scheduleChanges';
 import { isNativeApp, showSystemNotification, scheduleNativeReminders, cancelNativeReminders, notifyNow, requestNotificationPermission } from './services/bellNotifications';
 
+// Копирует фон темы с body в закреплённый слой #app-bg и снимает его с body (класс bg-layer).
+// Слой — обычный position: fixed, его прокрутку браузер делает на видеокарте, без перерисовки страницы.
+function syncBackgroundLayer(body: HTMLElement) {
+  let layer = document.getElementById('app-bg');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.id = 'app-bg';
+    layer.setAttribute('aria-hidden', 'true');
+    body.prepend(layer);
+  }
+  // без плавного перехода: иначе прочитаем промежуточный цвет, а не цвет темы
+  body.style.transition = 'none';
+  body.classList.remove('bg-layer');
+  const cs = getComputedStyle(body);
+  const st = layer.style;
+  st.backgroundColor = cs.backgroundColor;
+  st.backgroundImage = cs.backgroundImage;
+  st.backgroundSize = cs.backgroundSize;
+  st.backgroundPosition = cs.backgroundPosition;
+  st.backgroundRepeat = cs.backgroundRepeat;
+  st.backgroundBlendMode = cs.backgroundBlendMode;
+  document.documentElement.style.backgroundColor = cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? '' : cs.backgroundColor;
+  body.classList.add('bg-layer');
+  void body.offsetWidth;
+  body.style.transition = '';
+}
+
 export default function App() {
   // 1. Initial State from unified Account Vault (guarantees account NEVER resets on refresh or update)
   const [accountVault, setAccountVault] = useState<AccountVault>(() => loadAccountVault());
@@ -853,6 +880,9 @@ export default function App() {
     }
     if (!settings.splash) body.classList.add('hide-splash');
     if (!settings.mot) body.classList.add('hide-mot');
+    // Фон темы — отдельным закреплённым слоем #app-bg, а не background-attachment: fixed на body:
+    // с fixed-фоном телефон перерисовывает всю страницу при каждой прокрутке, и нижняя панель «залипала»
+    syncBackgroundLayer(body);
   }, [settings, effectiveTheme, mePremium]);
 
   // «Ультра»: блик на стекле едет за пальцем или мышкой (CSS-переменные --mx/--my)

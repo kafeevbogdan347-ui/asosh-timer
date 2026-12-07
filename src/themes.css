@@ -928,9 +928,7 @@ body.lg .nav-bar {
   box-shadow: inset 0 1px 0.5px var(--lg-rim), inset 0 -1px 0.5px rgba(255, 255, 255, 0.1), var(--lg-shadow);
 }
 body.lg.ui-light .nav-bar { background: linear-gradient(160deg, var(--lg-tint), var(--lg-tint2)); }
-body.lg-refract .nav-bar {
-  backdrop-filter: url(#lg-refract) blur(10px) saturate(2) brightness(1.06);
-}
+/* линзу (SVG-фильтр) с нижней панели убрали: на телефонах из-за неё панель «залипала» при прокрутке */
 body.lg .nav-bar button { transition: background 0.3s ease, color 0.2s ease, transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
 body.lg .nav-bar button:active { transform: scale(1.12); }
 body.lg .nav-bar button.active {
@@ -1525,7 +1523,11 @@ body.lg-pro .glass-tile::before {
   background:
     radial-gradient(260px circle at var(--mx, 30%) var(--my, 10%), rgba(255, 255, 255, 0.22), transparent 60%),
     linear-gradient(125deg, rgba(255, 255, 255, 0.16) 0%, transparent 45%);
-  background-attachment: fixed, scroll;
+}
+/* на компьютере блик «прибит» к экрану; на телефонах fixed-фон тормозит прокрутку */
+@media (hover: hover) and (pointer: fine) {
+  body.lg-pro .card::after,
+  body.lg-pro .glass-tile::before { background-attachment: fixed, scroll; }
 }
 /* линза на карточках — только Chromium (Android, Chrome, Edge) */
 body.lg-pro.lg-refract .card {
