@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>АСОШ Премиум — выдача</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: radial-gradient(circle at 50% 0%, rgba(212,175,55,.18), transparent 60%), #0b0b10; color: #f5f0e1; display: flex; justify-content: center; padding: 24px 14px; }
+      main { width: min(460px, 100%); display: flex; flex-direction: column; gap: 14px; }
+      h1 { margin: 0; font-size: 22px; text-align: center; background: linear-gradient(90deg,#fde68a,#f59e0b 45%,#fde68a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+      .card[hidden], [hidden] { display: none !important; }
+      label { font-size: 12px; color: rgba(255,255,255,.65); display: flex; flex-direction: column; gap: 4px; }
+      input { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.35); color: #fff; width: 100%; }
+      button { font: inherit; font-weight: 800; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
+      button:disabled { opacity: .5; cursor: default; }
+      .gold { background: linear-gradient(90deg,#f5c542,#d4a017); color: #1a1200; border-color: transparent; }
+      .danger { background: rgba(244,63,94,.18); border-color: rgba(244,63,94,.5); color: #fecdd3; }
+      .row { display: flex; gap: 8px; }
+      .row > * { flex: 1; }
+      .muted { font-size: 12px; color: rgba(255,255,255,.55); }
+      .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; word-break: break-all; }
+      .msg { font-size: 13px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.06); }
+      .msg.ok { background: rgba(16,185,129,.15); color: #a7f3d0; }
+      .msg.warn { background: rgba(245,158,11,.15); color: #fde68a; }
+      .msg.err { background: rgba(244,63,94,.15); color: #fecdd3; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>⭐ АСОШ Премиум — выдача</h1>
+
+      <section class="card" id="login">
+        <div class="muted">Вход тем же логином и паролем, что в приложении. Выдавать премиум могут только админы.</div>
+        <label>Логин <input id="loginName" autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
+        <label>Пароль <input id="loginPass" type="password" autocomplete="current-password" /></label>
+        <button class="gold" id="loginBtn">Войти</button>
+        <div class="msg" id="loginMsg" hidden></div>
+      </section>
+
+      <section class="card" id="me" hidden>
+        <div class="row" style="align-items:center">
+          <div><div class="muted">Вошёл как</div><div class="mono" id="meUid"></div></div>
+          <button id="logoutBtn" style="flex:0 0 auto">Выйти</button>
+        </div>
+        <div class="msg err" id="notAdmin" hidden>
+          Ты не админ. Чтобы стать админом, в консоли Firebase → Realtime Database добавь запись
+          <span class="mono">asosh_admins/&lt;твой uid выше&gt; = true</span>.
+        </div>
+      </section>
+
+      <section class="card" id="grant" hidden>
+        <label>ID пользователя (присылает после оплаты, кнопка «Скопировать мой ID» в приложении)
+          <input id="uid" autocapitalize="none" spellcheck="false" placeholder="например, AbC123…" />
+        </label>
+        <button id="checkBtn">Проверить</button>
+        <div class="msg" id="info" hidden></div>
+        <div class="row">
+          <button class="gold" id="weekBtn" disabled>+7 дней</button>
+          <button class="gold" id="foreverBtn" disabled>Навсегда</button>
+        </div>
+        <button class="danger" id="removeBtn" disabled>Снять премиум</button>
+        <div class="msg" id="grantMsg" hidden></div>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
