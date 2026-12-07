@@ -90,6 +90,8 @@ import { AccountForms } from './components/AccountForms';
 import { DiaryScreen } from './screens/DiaryScreen';
 import { UpdateRequired, useAvailableUpdate } from './components/UpdateRequired';
 import { HolidayLayer } from './components/HolidayLayer';
+import { PremiumThemeLayer } from './components/PremiumThemeLayer';
+import { THEME_TRY_MS, hexToRgb, accentInk } from './utils/premium';
 import { OnlineScreen } from './screens/OnlineScreen';
 import { startPresence } from './services/online';
 import { pullProfile, pushPublicProfile, fetchPublicProfile } from './services/profileSync';
@@ -731,8 +733,34 @@ export default function App() {
         ? 'dark'
         : 'minimal'
       : settings.theme;
-  // VIP-тема без премиума (или после его окончания) — «Тёмная»
-  const effectiveTheme = resolveTheme(chosenTheme, isMePremium()) as ThemeType;
+  // Примерка VIP-темы без премиума: на минуту включаем её поверх выбранной
+  const [themeTrial, setThemeTrial] = useState<{ id: ThemeType; until: number } | null>(null);
+  useEffect(() => {
+    if (!themeTrial) return;
+    const left = themeTrial.until - Date.now();
+    const id = setTimeout(() => {
+      setThemeTrial(null);
+      showToast('⏱ Примерка закончилась. Понравилось? ⭐ Премиум — 10 ₽ в неделю');
+    }, Math.max(0, left));
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [themeTrial]);
+  const handleTryTheme = (id: ThemeType) => {
+    if (isMePremium()) {
+      handleUpdateSettings({ theme: id, themeAuto: false, themeSchedule: false });
+      return;
+    }
+    setThemeTrial({ id, until: Date.now() + THEME_TRY_MS });
+    const th = THEMES.find((t) => t.id === id);
+    showToast(`👀 Примеряешь «${th?.name ?? id}» — ${Math.round(THEME_TRY_MS / 1000)} секунд`);
+  };
+  // Премиум выдали во время примерки — примерка больше не нужна
+  const mePremium = isMePremium();
+  useEffect(() => {
+    if (mePremium && themeTrial) setThemeTrial(null);
+  }, [mePremium, themeTrial]);
+  // VIP-тема без премиума (или после его окончания) — «Тёмная»; примеряемая тема — своя
+  const effectiveTheme = resolveTheme(themeTrial ? themeTrial.id : chosenTheme, mePremium, themeTrial?.id) as ThemeType;
 
   // Splashes and Motivators
   const [currentSplash, setCurrentSplash] = useState('');
@@ -811,9 +839,21 @@ export default function App() {
       if (/Chrome\//.test(navigator.userAgent)) body.classList.add('lg-refract');
     }
     if (!settings.anim) body.classList.add('no-anim');
+    // Премиум: свой цвет акцента поверх любой темы
+    const accentRgb = mePremium ? hexToRgb(settings.premiumAccent) : null;
+    if (accentRgb && settings.premiumAccent) {
+      body.classList.add('custom-accent');
+      body.style.setProperty('--accent', settings.premiumAccent);
+      body.style.setProperty('--accent-rgb', accentRgb.join(', '));
+      body.style.setProperty('--accent-ink', accentInk(settings.premiumAccent));
+    } else {
+      body.style.removeProperty('--accent');
+      body.style.removeProperty('--accent-rgb');
+      body.style.removeProperty('--accent-ink');
+    }
     if (!settings.splash) body.classList.add('hide-splash');
     if (!settings.mot) body.classList.add('hide-mot');
-  }, [settings, effectiveTheme]);
+  }, [settings, effectiveTheme, mePremium]);
 
   // «Ультра»: блик на стекле едет за пальцем или мышкой (CSS-переменные --mx/--my)
   useEffect(() => {
@@ -2337,6 +2377,33 @@ export default function App() {
         </div>
       )}
 
+      {/* VIP-темы: живые эффекты под содержимым (золотая пыль, лепестки, неоновый дождь…) */}
+      <PremiumThemeLayer
+        theme={effectiveTheme}
+        quality={settings.quality ?? (settings.perfLow ? 'eco' : 'normal')}
+        enabled={(mePremium || Boolean(themeTrial)) && settings.premiumFx !== false}
+        anim={settings.anim}
+      />
+      {themeTrial && (
+        <div className="theme-trial-bar" role="status">
+          <span>
+            👀 Примерка {Math.max(0, Math.ceil((themeTrial.until - Date.now()) / 1000))} с
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setThemeTrial(null);
+              setCurrentScreen('premium');
+            }}
+          >
+            ⭐ Навсегда
+          </button>
+          <button type="button" className="ghost" aria-label="Закончить примерку" onClick={() => setThemeTrial(null)}>
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Праздничные темы: снег, салют, лепестки — поверх приложения, не мешают нажатиям */}
       <HolidayLayer
         mode="effects"
@@ -2900,7 +2967,7 @@ export default function App() {
           />
         )}
 
-        {currentScreen === 'premium' && <PremiumScreen onBack={() => setCurrentScreen('profile')} />}
+        {currentScreen === 'premium' && <PremiumScreen onBack={() => setCurrentScreen('profile')} onTryTheme={handleTryTheme} />}
 
         {currentScreen === 'about' && (
           <AboutScreen onBack={() => setCurrentScreen(cls ? 'main' : 'select')} />
@@ -2993,6 +3060,8 @@ export default function App() {
             onResetAll={handleResetAll}
             onShowToast={showToast}
             onNavigate={(s) => setCurrentScreen(s)}
+            onTryTheme={handleTryTheme}
+            trialThemeId={themeTrial?.id ?? null}
             onOpenDev={handleRequestOpenDev}
             onOpenPinSetup={() => setIsPinSetupOpen(true)}
             onTogglePrivacyBlur={(enabled) => setPrivacyBlur(enabled)}

@@ -12,6 +12,8 @@ export interface ThemeInfo {
   light: boolean;
   // Только для премиума (⭐)
   vip?: boolean;
+  // Живой эффект VIP-темы (подпись в выборе темы), рисует PremiumThemeLayer
+  fx?: string;
   // Мини-превью для выбора темы в настройках
   preview: {
     background: string;
@@ -140,42 +142,42 @@ export const THEMES: ThemeInfo[] = [
   {
     id: 'mocha',
     name: 'Кофейня',
-    desc: 'Тёплый кофейный цвет, карамельный акцент и уютные заголовки',
+    desc: 'Пар над чашкой, кофейные зёрна и сливочная пенка на карточках',
     light: false,
     preview: { background: 'radial-gradient(circle at 80% 10%,rgba(224,169,109,.3),transparent 50%), #1a120d', card: 'rgba(255,240,225,.07)', border: 'rgba(224,169,109,.45)', text: '#f5e9dc', accent: '#e0a96d', radius: 16, font: 'Georgia,serif' },
   },
   {
     id: 'sunset_city',
     name: 'Закатный город',
-    desc: 'Фиолетово-оранжевое небо и силуэт города внизу',
+    desc: 'Солнце садится за небоскрёбы, в окнах загорается свет, плывут огоньки',
     light: false,
     preview: { background: 'linear-gradient(180deg,#2a1155,#7a2a6e 55%,#f08a4b)', card: 'rgba(30,10,50,.6)', border: 'rgba(255,138,101,.55)', text: '#fff1f5', accent: '#ff8a65', radius: 14, font: 'system-ui' },
   },
   {
     id: 'midnight_gold',
     name: 'Полночь и золото',
-    desc: 'Чёрный бархат и тонкие золотые линии',
+    desc: 'Чёрный бархат, переливающееся золото, ар-деко уголки и золотая пыль',
     light: false,
     preview: { background: 'radial-gradient(circle at 50% 0%,rgba(212,175,55,.18),transparent 60%), #0a0a0c', card: 'rgba(255,255,255,.03)', border: 'rgba(212,175,55,.6)', text: '#f5f0e1', accent: '#d4af37', radius: 6, font: 'Georgia,serif' },
   },
   {
     id: 'blossom',
     name: 'Цветущая вишня',
-    desc: 'Светлая, с падающими лепестками сакуры',
+    desc: 'Светлая: ветка сакуры и настоящие кружащиеся лепестки',
     light: true,
     preview: { background: 'radial-gradient(circle at 30% 30%,#f9a8d4 0 2px,transparent 3px) 0 0/16px 16px, linear-gradient(180deg,#fff5f8,#fde2ec)', card: 'rgba(255,255,255,.85)', border: '#f4b6cc', text: '#6b1d3a', accent: '#db2777', radius: 20, font: 'system-ui' },
   },
   {
     id: 'kraft',
     name: 'Крафт',
-    desc: 'Светлая: крафтовая бумага, штампы и шрифт печатной машинки',
+    desc: 'Светлая: крафт-бумага, скотч на карточках, штампы и машинка',
     light: true,
     preview: { background: '#d9c4a0', card: '#efe3cc', border: '#7a5a3a', text: '#3b2a1a', accent: '#a0442c', radius: 4, font: '"Courier New",monospace' },
   },
   {
     id: 'fresh_mint',
     name: 'Мятная свежесть',
-    desc: 'Светлая, мятная и спокойная — для долгих уроков',
+    desc: 'Светлая: мятная вода, пузырьки и листики мяты',
     light: true,
     preview: { background: 'linear-gradient(160deg,#ecfdf5,#d1fae5)', card: '#ffffff', border: '#86efac', text: '#064e3b', accent: '#059669', radius: 18, font: 'system-ui' },
   },
@@ -227,6 +229,35 @@ export const THEMES: ThemeInfo[] = [
     desc: 'Чистый чёрный без эффектов — бережёт батарею',
     light: false,
     preview: { background: '#000', card: '#000', border: '#2a2a2a', text: '#fff', accent: '#fff', radius: 12, font: 'system-ui' },
+  },
+  // ⭐ VIP-коллекция 2.0 (v17.17): у каждой темы свой живой эффект — PremiumThemeLayer
+  {
+    id: 'holo',
+    name: 'Голограмма',
+    desc: 'Переливающаяся радужная плёнка, как на коллекционной карточке',
+    light: false,
+    preview: { background: 'conic-gradient(from 200deg at 30% 40%,#ff9de2,#9dfcff,#c4a1ff,#fff59d,#ff9de2)', card: 'rgba(12,10,30,.55)', border: 'rgba(255,255,255,.7)', text: '#fff', accent: '#c4a1ff', radius: 18, font: 'system-ui' },
+  },
+  {
+    id: 'sapphire',
+    name: 'Королевский сапфир',
+    desc: 'Глубокий синий бархат, серебро и мерцающие бриллианты',
+    light: false,
+    preview: { background: 'radial-gradient(circle at 70% 25%,#fff 0 1px,transparent 2px) 0 0/16px 16px, radial-gradient(ellipse at 50% 0%,#1e40af,#0a1440 60%,#050a24)', card: 'rgba(15,30,90,.55)', border: 'rgba(191,219,254,.7)', text: '#eff6ff', accent: '#93c5fd', radius: 14, font: 'Georgia,serif' },
+  },
+  {
+    id: 'neon_rain',
+    name: 'Неоновый дождь',
+    desc: 'Ночной город, неоновые вывески и косой дождь',
+    light: false,
+    preview: { background: 'repeating-linear-gradient(105deg,rgba(34,243,255,.25) 0 1px,transparent 1px 9px), linear-gradient(180deg,#07040f,#1a0630 70%,#3b0a45)', card: 'rgba(10,5,25,.7)', border: '#ff2e88', text: '#fdf4ff', accent: '#22f3ff', radius: 8, font: 'system-ui' },
+  },
+  {
+    id: 'marble',
+    name: 'Мрамор',
+    desc: 'Светлая: белый мрамор с прожилками и сусальное золото',
+    light: true,
+    preview: { background: 'linear-gradient(125deg,transparent 40%,rgba(120,113,108,.25) 41%,transparent 43%), linear-gradient(160deg,#fafaf9,#e7e5e4)', card: 'rgba(255,255,255,.9)', border: '#c8a24a', text: '#1c1917', accent: '#b08d3a', radius: 10, font: 'Georgia,serif' },
   },
   // Праздничные темы: свой фон и цвета плюс эффект (снег, салют, лепестки) — см. HOLIDAY_THEME_EFFECTS
   {
@@ -281,8 +312,25 @@ export const THEMES: ThemeInfo[] = [
 ];
 
 // Светлые темы: для них включается общий светлый режим (тёмный текст на светлых панелях)
-// Отметка VIP у шести премиум-тем (список — в src/utils/premium.ts)
-for (const t of THEMES) if (VIP_THEME_IDS.includes(t.id)) t.vip = true;
+// Отметка VIP у премиум-тем (список — в src/utils/premium.ts) и подпись их живого эффекта
+const VIP_FX_LABEL: Partial<Record<ThemeType, string>> = {
+  midnight_gold: '✨ Золотая пыль',
+  sunset_city: '🌇 Огни города',
+  blossom: '🌸 Лепестки',
+  mocha: '☕ Пар',
+  kraft: '📎 Бумажки',
+  fresh_mint: '🫧 Пузырьки',
+  holo: '🌈 Радужные блёстки',
+  sapphire: '💎 Бриллианты',
+  neon_rain: '🌧 Неоновый дождь',
+  marble: '🪙 Сусальное золото',
+};
+for (const t of THEMES) {
+  if (VIP_THEME_IDS.includes(t.id)) {
+    t.vip = true;
+    t.fx = VIP_FX_LABEL[t.id];
+  }
+}
 
 export const LIGHT_THEME_IDS: ThemeType[] = ['light', 'nordic', ...THEMES.filter((t) => t.light).map((t) => t.id)];
 
