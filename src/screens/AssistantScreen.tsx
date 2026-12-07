@@ -191,6 +191,9 @@ const renderText = (text: string) =>
     .split('\n')
     .map((line, i) => {
       if (!line.trim()) return <div key={i} className="h-1.5" />;
+      if (/^\s*([-*_])\1{2,}\s*$/.test(line)) return <hr key={i} className="border-white/10 my-1" />;
+      const heading = line.match(/^\s*#{1,6}\s+(.*)$/);
+      if (heading) return <div key={i} className="font-bold mt-1">{renderInline(heading[1])}</div>;
       const isOk = /^\s*✓\s*/.test(line);
       const isErr = /^\s*✕\s*/.test(line);
       const isBullet = /^\s*[-*•]\s+/.test(line);
