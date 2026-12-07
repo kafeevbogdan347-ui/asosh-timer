@@ -90,7 +90,7 @@ import { AccountForms } from './components/AccountForms';
 import { DiaryScreen } from './screens/DiaryScreen';
 import { UpdateRequired, useAvailableUpdate } from './components/UpdateRequired';
 import { HolidayLayer } from './components/HolidayLayer';
-import { PremiumThemeLayer } from './components/PremiumThemeLayer';
+import { ThemeFxLayer } from './components/ThemeFxLayer';
 import { THEME_TRY_MS, hexToRgb, accentInk } from './utils/premium';
 import { OnlineScreen } from './screens/OnlineScreen';
 import { startPresence } from './services/online';
@@ -118,7 +118,7 @@ import { CalendarScreen } from './screens/CalendarScreen';
 import { TeacherScreen } from './screens/TeacherScreen';
 import { TeacherInfo, BoardPost, getLocalTeacher, clearLocalTeacher, verifyTeacher, subscribeBoard, postsFor, addBoardPost } from './services/teacher';
 import type { AgentHandlers, AgentResult, AssistantWidget } from './services/assistant';
-import { THEMES, resolveTheme } from './data/themes';
+import { THEMES, resolveTheme, themeFxPreset } from './data/themes';
 import {
   ClassReplacement,
   ClassHomework,
@@ -2377,11 +2377,11 @@ export default function App() {
         </div>
       )}
 
-      {/* VIP-темы: живые эффекты под содержимым (золотая пыль, лепестки, неоновый дождь…) */}
-      <PremiumThemeLayer
-        theme={effectiveTheme}
+      {/* Живые эффекты тем под содержимым (снег, светлячки, лепестки, неоновый дождь…) */}
+      <ThemeFxLayer
+        preset={themeFxPreset(effectiveTheme)}
         quality={settings.quality ?? (settings.perfLow ? 'eco' : 'normal')}
-        enabled={(mePremium || Boolean(themeTrial)) && settings.premiumFx !== false}
+        enabled={settings.themeFx !== false && settings.premiumFx !== false}
         anim={settings.anim}
       />
       {themeTrial && (

@@ -9,6 +9,10 @@ import { installErrorLog } from './services/errorLog';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './index.css';
 import './themes.css';
+import { injectPackCss } from './data/themePacks';
+
+// Стили тем из наборов (src/data/themePacks.ts) — после themes.css
+injectPackCss();
 
 // Журнал ошибок для разработчиков (src/services/errorLog.ts)
 installErrorLog();

@@ -14,6 +14,8 @@ export const PREMIUM_PAYMENT_TEXT = `Переведи 10 ₽ по СБП на н
 export const VIP_THEME_IDS: string[] = [
   'midnight_gold', 'sunset_city', 'blossom', 'mocha', 'kraft', 'fresh_mint',
   'holo', 'sapphire', 'neon_rain', 'marble',
+  // v17.18
+  'dragon', 'emerald', 'obsidian', 'amethyst', 'supernova', 'ruby', 'rose_gold', 'pearl',
 ];
 
 export const isVipTheme = (id: string): boolean => VIP_THEME_IDS.includes(id);

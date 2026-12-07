@@ -76,6 +76,18 @@ import { createTransfer } from '../services/transfer';
 import { isOptedIn, setOptIn } from '../services/online';
 import { isNativeApp, requestNotificationPermission, exactAlarmsAllowed, openExactAlarmSettings } from '../services/bellNotifications';
 
+type ThemeFilterId = 'all' | 'vip' | 'new' | 'dark' | 'light' | 'fx' | 'holiday';
+// Фильтры над сеткой тем
+const THEME_FILTERS: { id: ThemeFilterId; label: string; test: (t: (typeof THEMES)[number]) => boolean }[] = [
+  { id: 'all', label: 'Все', test: () => true },
+  { id: 'vip', label: '⭐ VIP', test: (t) => Boolean(t.vip) },
+  { id: 'new', label: '🆕 Новые', test: (t) => Boolean(t.isNew) },
+  { id: 'fx', label: '✨ Живые', test: (t) => Boolean(t.fx) },
+  { id: 'dark', label: '🌙 Тёмные', test: (t) => !t.light },
+  { id: 'light', label: '☀️ Светлые', test: (t) => t.light },
+  { id: 'holiday', label: '🎉 Праздники', test: (t) => t.id.startsWith('hol_') },
+];
+
 interface SettingsScreenProps {
   settings: AppSettings;
   onUpdateSettings: (newSettings: Partial<AppSettings>) => void;
@@ -218,6 +230,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [isApkModalOpen, setIsApkModalOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<SettingsSectionId>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [themeFilter, setThemeFilter] = useState<ThemeFilterId>('all');
   // APK на Android 12+: можно ли ставить напоминания точно в срок
   const [exactDenied, setExactDenied] = useState(false);
   useEffect(() => {
@@ -564,7 +577,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               <span>
                 <span className="block text-xs font-black text-yellow-200">⭐ Премиум-оформление</span>
                 <span className="block text-[11px] text-white/60">
-                  {premium ? 'Свой цвет акцента для любой темы и живые эффекты VIP-тем' : 'С премиумом: 10 VIP-тем с живыми эффектами и свой цвет акцента'}
+                  {premium ? 'Свой цвет акцента для любой темы' : `С премиумом: ${THEMES.filter((t) => t.vip).length} VIP-тем и свой цвет акцента`}
                 </span>
               </span>
               {!premium && onNavigate && (
@@ -624,33 +637,65 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 </label>
               </div>
             </div>
-            <label className={`flex items-center justify-between gap-3 ${premium ? 'cursor-pointer' : 'opacity-60'}`}>
-              <span>
-                <span className="block text-[11px] font-bold text-white/80">✨ Живые эффекты VIP-тем {!premium && '🔒'}</span>
-                <span className="block text-[10px] text-white/55">Золотая пыль, лепестки, пар, неоновый дождь… В «Экономии» выключены</span>
-              </span>
-              <input
-                type="checkbox"
-                className="w-5 h-5 shrink-0"
-                disabled={!premium}
-                checked={settings.premiumFx !== false}
-                onChange={(e) => onUpdateSettings({ premiumFx: e.target.checked })}
-              />
-            </label>
           </div>
 
-          {/* Сетка тем с мини-превью: сначала VIP-коллекция, потом остальные */}
-          {(['vip', 'all'] as const).map((group) => {
-            const list = THEMES.filter((t) => (group === 'vip' ? t.vip : !t.vip)).filter(
+          {/* Живые эффекты тем: для всех */}
+          <label className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-white/5 border border-white/10 cursor-pointer !mt-2">
+            <span>
+              <span className="block text-xs font-black text-white">✨ Живые эффекты тем</span>
+              <span className="block text-[11px] text-white/60">Снег, светлячки, лепестки, рыбки, неоновый дождь… В «Экономии» выключены</span>
+            </span>
+            <input
+              type="checkbox"
+              className="w-5 h-5 shrink-0"
+              checked={settings.themeFx !== false && settings.premiumFx !== false}
+              onChange={(e) => onUpdateSettings({ themeFx: e.target.checked, premiumFx: undefined })}
+            />
+          </label>
+
+          {/* Фильтр тем и случайная тема */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
+            {THEME_FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={themeFilter === f.id}
+                className={`choice !py-1.5 !px-2.5 !text-[11px] whitespace-nowrap shrink-0 ${themeFilter === f.id ? 'active' : ''}`}
+                onClick={() => setThemeFilter(f.id)}
+              >
+                {f.label} <span className="opacity-60">{THEMES.filter(f.test).length}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              className="choice !py-1.5 !px-2.5 !text-[11px] whitespace-nowrap shrink-0"
+              title="Случайная тема"
+              onClick={() => {
+                const pool = THEMES.filter((t) => (premium || !t.vip) && t.id !== 'first' && t.id !== settings.theme);
+                const t = pool[Math.floor(Math.random() * pool.length)];
+                if (!t) return;
+                onUpdateSettings({ theme: t.id, themeAuto: false, themeSchedule: false });
+                onShowToast(`🎲 Тема «${t.name}»`);
+                doVibro(settings.vibro, 15);
+              }}
+            >
+              🎲 Случайная
+            </button>
+          </div>
+
+          {/* Сетка тем с мини-превью: при «Все» сначала VIP-коллекция, потом остальные */}
+          {(themeFilter === 'all' ? (['vip', 'rest'] as const) : (['one'] as const)).map((group) => {
+            const filter = THEME_FILTERS.find((f) => f.id === themeFilter) ?? THEME_FILTERS[0];
+            const list = THEMES.filter((t) => (group === 'vip' ? t.vip : group === 'rest' ? !t.vip : filter.test(t))).filter(
               (t) => !searchQuery.trim() || `${t.name} ${t.desc} ${t.fx ?? ''}`.toLowerCase().includes(searchQuery.toLowerCase())
             );
             if (!list.length) return null;
             return (
               <div key={group} className="space-y-2 pt-1">
                 <div className={`text-[11px] font-black uppercase tracking-wider ${group === 'vip' ? 'text-yellow-200' : 'text-white/60'}`}>
-                  {group === 'vip' ? `⭐ VIP-коллекция · ${list.length}` : 'Все темы'}
+                  {group === 'vip' ? `⭐ VIP-коллекция · ${list.length}` : group === 'rest' ? `Все темы · ${list.length}` : `${filter.label} · ${list.length}`}
                 </div>
-                {group === 'vip' && !premium && (
+                {(group === 'vip' || themeFilter === 'vip') && !premium && (
                   <div className="text-[10px] text-white/55 -mt-1">Нажми на тему, чтобы примерить её на минуту бесплатно 👀</div>
                 )}
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -681,7 +726,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                           }
                         }}
                       >
-                        {t.fx && <span className="vip-fx-badge">{t.fx}</span>}
+                        {t.fx && <span className={`vip-fx-badge ${t.vip ? '' : 'fx-badge-free'}`}>{t.fx}</span>}
+                        {t.isNew && <span className="theme-new-badge">NEW</span>}
                         {/* Мини-экран темы */}
                         <div className="h-24 p-2.5 flex flex-col gap-1.5" style={{ background: t.preview.background }}>
                           <div
