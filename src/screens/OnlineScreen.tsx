@@ -9,6 +9,7 @@ import { getLocalAccount } from '../services/accounts';
 import { getMyProfile } from '../services/userService';
 import { getProfileBadges } from '../utils/profileBadges';
 import { onAdminsLoaded } from '../services/admins';
+import { onPremiumLoaded } from '../services/premium';
 import { UserProfile } from '../types';
 import { ViewedOnlineStats } from './ProfileScreen';
 
@@ -65,9 +66,11 @@ export const OnlineScreen: React.FC<Props> = ({ cls, isGuest, onOpenStudentProfi
   useEffect(() => {
     const bump = () => setBadgeRev((n) => n + 1);
     const unsubAdmins = onAdminsLoaded(bump);
+    const unsubPremium = onPremiumLoaded(bump);
     window.addEventListener('asosh-profile-updated', bump);
     return () => {
       unsubAdmins();
+      unsubPremium();
       window.removeEventListener('asosh-profile-updated', bump);
     };
   }, []);

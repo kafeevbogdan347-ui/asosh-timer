@@ -1,4 +1,7 @@
 import { ThemeType } from '../types';
+import { VIP_THEME_IDS } from '../utils/premium';
+
+export { VIP_THEME_IDS, resolveTheme, isVipTheme } from '../utils/premium';
 
 // Особые темы: каждая меняет не только цвета, но и фон, форму карточек, шрифты и анимации.
 // Сами стили — в src/themes.css (body.theme-<id>).
@@ -7,6 +10,8 @@ export interface ThemeInfo {
   name: string;
   desc: string;
   light: boolean;
+  // Только для премиума (⭐)
+  vip?: boolean;
   // Мини-превью для выбора темы в настройках
   preview: {
     background: string;
@@ -276,6 +281,9 @@ export const THEMES: ThemeInfo[] = [
 ];
 
 // Светлые темы: для них включается общий светлый режим (тёмный текст на светлых панелях)
+// Отметка VIP у шести премиум-тем (список — в src/utils/premium.ts)
+for (const t of THEMES) if (VIP_THEME_IDS.includes(t.id)) t.vip = true;
+
 export const LIGHT_THEME_IDS: ThemeType[] = ['light', 'nordic', ...THEMES.filter((t) => t.light).map((t) => t.id)];
 
 // Темы со своим «бумажным» или пиксельным стилем: Liquid Glass на них не включаем

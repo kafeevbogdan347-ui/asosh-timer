@@ -98,6 +98,15 @@ export default defineConfig(({ mode }) => {
       // Ключ ИИ (Gemini) в клиентскую сборку НЕ попадает: он живёт только на сервере (server.ts).
       // Раньше сюда подставлялся VITE_GEMINI_API_KEY, и ключ был виден в коде сайта и APK.
     },
+    build: {
+      rollupOptions: {
+        // Вторая страница — сайт выдачи премиума (/premium/), с теми же настройками Firebase из секретов
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          premium: path.resolve(__dirname, 'premium/index.html'),
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

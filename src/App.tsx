@@ -77,6 +77,7 @@ import { AddUpdateScreen } from './screens/AddUpdateScreen';
 import { GamesScreen } from './screens/GamesScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { AboutScreen } from './screens/AboutScreen';
+import { PremiumScreen } from './screens/PremiumScreen';
 import { AchievementsScreen } from './screens/AchievementsScreen';
 import { GpaCalculatorScreen } from './screens/GpaCalculatorScreen';
 import { PortfolioScreen } from './screens/PortfolioScreen';
@@ -93,6 +94,7 @@ import { OnlineScreen } from './screens/OnlineScreen';
 import { startPresence } from './services/online';
 import { pullProfile, pushPublicProfile, fetchPublicProfile } from './services/profileSync';
 import { loadAdmins, onAdminsLoaded, isAdminUid } from './services/admins';
+import { loadPremium, onPremiumLoaded, isMePremium } from './services/premium';
 import { setErrorScreen } from './services/errorLog';
 import { homeworkForTomorrow, homeworkForLesson, reminderText } from './utils/hwReminder';
 import { subscribeFriends } from './services/friends';
@@ -106,7 +108,7 @@ import { ProfileScreen, ViewedOnlineStats } from './screens/ProfileScreen';
 import { RetroFirstScreen } from './screens/RetroFirstScreen';
 import { BellsScreen } from './screens/BellsScreen';
 import { MaintenanceScreen } from './screens/MaintenanceScreen';
-import { Achievement } from './types';
+import { Achievement, ThemeType } from './types';
 import { LIGHT_THEME_IDS, HOLIDAY_THEME_EFFECTS, NO_GLASS_THEME_IDS } from './data/themes';
 import { BoardScreen } from './screens/BoardScreen';
 import { HumanCheckHost } from './components/HumanCheck';
@@ -114,7 +116,7 @@ import { CalendarScreen } from './screens/CalendarScreen';
 import { TeacherScreen } from './screens/TeacherScreen';
 import { TeacherInfo, BoardPost, getLocalTeacher, clearLocalTeacher, verifyTeacher, subscribeBoard, postsFor, addBoardPost } from './services/teacher';
 import type { AgentHandlers, AgentResult, AssistantWidget } from './services/assistant';
-import { THEMES } from './data/themes';
+import { THEMES, resolveTheme } from './data/themes';
 import {
   ClassReplacement,
   ClassHomework,
@@ -157,6 +159,13 @@ export default function App() {
   useEffect(() => {
     loadAdmins();
     return onAdminsLoaded(() => setAdminsTick((t) => t + 1));
+  }, []);
+
+  // Премиум (asosh_premium): значок, золотой ник и VIP-темы
+  const [, setPremiumTick] = useState(0);
+  useEffect(() => {
+    loadPremium();
+    return onPremiumLoaded(() => setPremiumTick((t) => t + 1));
   }, []);
 
   // Глобальное закрытие доступа к онлайн-функциям приложения и сайту (из Панели разработчика)
@@ -713,7 +722,7 @@ export default function App() {
   const nightFrom = settings.themeNightFrom || '20:00';
   const nightTo = settings.themeNightTo || '07:00';
   const isNightNow = nightFrom > nightTo ? clockHm >= nightFrom || clockHm < nightTo : clockHm >= nightFrom && clockHm < nightTo;
-  const effectiveTheme = settings.themeSchedule
+  const chosenTheme: ThemeType = settings.themeSchedule
     ? isNightNow
       ? settings.themeNight || 'dark'
       : settings.themeDay || 'minimal'
@@ -722,6 +731,8 @@ export default function App() {
         ? 'dark'
         : 'minimal'
       : settings.theme;
+  // VIP-тема без премиума (или после его окончания) — «Тёмная»
+  const effectiveTheme = resolveTheme(chosenTheme, isMePremium()) as ThemeType;
 
   // Splashes and Motivators
   const [currentSplash, setCurrentSplash] = useState('');
@@ -1236,6 +1247,7 @@ export default function App() {
       set_theme: async (a) => {
         const th = THEMES.find((x) => x.id === str(a.theme, 40) || x.name.toLowerCase() === str(a.theme, 40).toLowerCase());
         if (!th) return say(false, 'Такой темы нет');
+        if (th.vip && !isMePremium()) return say(false, `Тема «${th.name}» только для премиума ⭐`);
         handleUpdateSettings({ theme: th.id, themeAuto: false, themeSchedule: false }); // иначе «как в системе»/«по расписанию» перебьют выбор
         return say(true, `Тема «${th.name}» включена`);
       },
@@ -2871,6 +2883,7 @@ export default function App() {
             vibro={settings.vibro}
             onShowToast={showToast}
             onNavigateToChat={() => setCurrentScreen('chat')}
+            onOpenPremium={() => setCurrentScreen('premium')}
             onUnlockAchievement={handleUnlockAchievement}
             viewedProfile={viewedStudentProfile}
             viewedOnlineStats={viewedOnlineStats}
@@ -2884,6 +2897,8 @@ export default function App() {
             }}
           />
         )}
+
+        {currentScreen === 'premium' && <PremiumScreen onBack={() => setCurrentScreen('profile')} />}
 
         {currentScreen === 'about' && (
           <AboutScreen onBack={() => setCurrentScreen(cls ? 'main' : 'select')} />

@@ -16,6 +16,7 @@ import {
 } from '../services/userService';
 import { getProfileBadges } from '../utils/profileBadges';
 import { onAdminsLoaded } from '../services/admins';
+import { onPremiumLoaded, isPremiumUid } from '../services/premium';
 import { playSound, doVibro } from '../utils/audio';
 import { compressImage } from '../utils/image';
 import { isHideGradesInProfile } from '../utils/privacy';
@@ -95,6 +96,7 @@ interface ProfileScreenProps {
   viewedOnlineStats?: ViewedOnlineStats | null;
   isLoadingExternalProfile?: boolean;
   onBackFromViewedProfile?: () => void;
+  onOpenPremium?: () => void;
 }
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
@@ -108,6 +110,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   viewedOnlineStats = null,
   isLoadingExternalProfile = false,
   onBackFromViewedProfile,
+  onOpenPremium,
 }) => {
   const [myProfile, setMyProfile] = useState<UserProfile>(() => getMyProfile());
 
@@ -160,6 +163,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     id: activeProfile.id,
     isSelf: !isViewingOther,
   });
+  const activePremium = isPremiumUid(activeProfile.id);
 
   const [, setBadgeRev] = useState(0);
 
@@ -183,9 +187,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       setBadgeRev((n) => n + 1);
     };
     const unsubAdmins = onAdminsLoaded(() => setBadgeRev((n) => n + 1));
+    const unsubPremium = onPremiumLoaded(() => setBadgeRev((n) => n + 1));
     window.addEventListener('asosh-profile-updated', onProfUpdate);
     return () => {
       unsubAdmins();
+      unsubPremium();
       window.removeEventListener('asosh-profile-updated', onProfUpdate);
     };
   }, []);
@@ -382,6 +388,21 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         )}
       </div>
 
+      {!isViewingOther && onOpenPremium && (
+        <button
+          type="button"
+          onClick={onOpenPremium}
+          className="w-full p-3 rounded-2xl bg-gradient-to-r from-yellow-500/20 to-amber-600/20 border border-yellow-400/50 text-left flex items-center gap-3 hover:scale-[1.01] transition-transform"
+        >
+          <span className="text-2xl">⭐</span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-black text-yellow-200">{isPremiumUid(myProfile.id) ? 'Премиум активен' : 'Премиум'}</span>
+            <span className="block text-[11px] text-white/65">Значок, золотой ник, 500 сообщений Асошику и VIP-темы</span>
+          </span>
+          <span className="text-yellow-200 font-black">›</span>
+        </button>
+      )}
+
       {/* PROFILE CARD */}
       <div className="space-y-4">
         {/* Profile Card Header */}
@@ -389,7 +410,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
             {/* Avatar Box */}
             <div className="relative group shrink-0">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-cyan-500/20 to-blue-500/20 border-2 border-cyan-400 flex items-center justify-center text-4xl sm:text-5xl shadow-xl overflow-hidden">
+              <div className={`w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-cyan-500/20 to-blue-500/20 border-2 border-cyan-400 ${activePremium ? 'premium-ring' : ''} flex items-center justify-center text-4xl sm:text-5xl shadow-xl overflow-hidden`}>
                 {activeProfile.avatarType === 'image' && activeProfile.avatar?.startsWith('data:') ? (
                   <img
                     src={activeProfile.avatar}
@@ -422,9 +443,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             {/* User Info */}
             <div className="flex-1 text-center sm:text-left space-y-1 min-w-0">
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                <h3 className="sensitive-data text-xl font-black text-white">{activeProfile.fullName}</h3>
+                <h3 className={`sensitive-data text-xl font-black text-white ${activePremium ? 'premium-nick' : ''}`}>{activeProfile.fullName}</h3>
                 <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-mono font-bold">
-                  @{activeProfile.username}
+                  <span className={activePremium ? 'premium-nick' : ''}>@{activeProfile.username}</span>
                 </span>
                 {/* Бейджики справа от @пользователя */}
                 {activeBadges.map((b) => (
@@ -1078,7 +1099,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
             {/* Profile Info */}
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-4 bg-white/5 rounded-2xl border border-white/10">
-              <div className="w-20 h-20 rounded-2xl bg-cyan-500/20 border-2 border-cyan-400 flex items-center justify-center text-4xl shrink-0 overflow-hidden">
+              <div className={`w-20 h-20 rounded-2xl bg-cyan-500/20 border-2 border-cyan-400 flex items-center justify-center text-4xl shrink-0 overflow-hidden ${isPremiumUid(selectedUserModal.id) ? 'premium-ring' : ''}`}>
                 {selectedUserModal.avatarType === 'image' && selectedUserModal.avatar.startsWith('data:') ? (
                   <img src={selectedUserModal.avatar} alt="Avatar" className="w-full h-full object-cover" />
                 ) : (
@@ -1088,7 +1109,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
               <div className="flex-1 text-center sm:text-left space-y-1">
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
-                  <h3 className="text-lg font-black text-white">{selectedUserModal.fullName}</h3>
+                  <h3 className={`text-lg font-black text-white ${isPremiumUid(selectedUserModal.id) ? 'premium-nick' : ''}`}>{selectedUserModal.fullName}</h3>
                   <span className="text-xs px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold">
                     {selectedUserModal.className}
                   </span>

@@ -1,6 +1,6 @@
 // Защита сервера Асошика (v16.30.2). Запуск: npm test
 import { readFileSync } from 'node:fs';
-import { sanitizeSvg, isAllowedOrigin, rateLimit, resetRateLimits, clampStreamBody, ALLOWED_TOOLS, SERVER_GUARD, bearerToken, cleanLangName } from '../serverSecurity.ts';
+import { sanitizeSvg, isAllowedOrigin, rateLimit, resetRateLimits, clampStreamBody, ALLOWED_TOOLS, SERVER_GUARD, bearerToken, cleanLangName, dayKeyEkb, dailyAllow, resetDaily, fetchUserStatus, DAILY_LIMIT_FREE, DAILY_LIMIT_PREMIUM } from '../serverSecurity.ts';
 
 let failed = 0;
 const ok = (name, cond, extra = '') => {
@@ -86,6 +86,47 @@ const src = readFileSync(new URL('../src/services/assistant.ts', import.meta.url
 const names = [...src.matchAll(/^\s{4}name: '([a-z_]+)',/gm)].map((m) => m[1]);
 ok('инструменты: нашли в assistant.ts', names.length >= 10, String(names.length));
 for (const n of names) ok('инструмент разрешён на сервере: ' + n, ALLOWED_TOOLS.has(n));
+
+// --- Дневной лимит Асошика (премиум) ---
+ok('лимиты', DAILY_LIMIT_FREE === 100 && DAILY_LIMIT_PREMIUM === 500);
+ok('день ЕКБ: 18:59:59 UTC ещё старый', dayKeyEkb(Date.UTC(2026, 11, 6, 18, 59, 59)) === '2026-12-06');
+ok('день ЕКБ: 19:00 UTC уже новый', dayKeyEkb(Date.UTC(2026, 11, 6, 19, 0, 0)) === '2026-12-07');
+{
+  resetDaily();
+  const t = Date.UTC(2026, 11, 6, 10);
+  let all = true;
+  for (let i = 0; i < 100; i++) all = dailyAllow('u', 100, t) && all;
+  ok('лимит 100: сто сообщений можно', all);
+  ok('лимит 100: сто первое нельзя', dailyAllow('u', 100, t) === false);
+  ok('лимит: другой uid считается отдельно', dailyAllow('v', 100, t) === true);
+  ok('лимит: в полночь по ЕКБ обнуляется', dailyAllow('u', 100, Date.UTC(2026, 11, 6, 19)) === true);
+  resetDaily();
+  let all5 = true;
+  for (let i = 0; i < 500; i++) all5 = dailyAllow('p', 500, t) && all5;
+  ok('лимит 500: пятьсот можно', all5);
+  ok('лимит 500: пятьсот первое нельзя', dailyAllow('p', 500, t) === false);
+  resetDaily();
+}
+{
+  // База недоступна — пользователь обычный, сервер не падает
+  const prevUrl = process.env.VITE_FIREBASE_DATABASE_URL;
+  const prevFetch = globalThis.fetch;
+  process.env.VITE_FIREBASE_DATABASE_URL = 'https://db.example';
+  globalThis.fetch = async () => { throw new Error('offline'); };
+  const s1 = await fetchUserStatus('u1', 'tok');
+  ok('статус: база недоступна — обычный', s1.premiumUntil === null && s1.admin === false, JSON.stringify(s1));
+  globalThis.fetch = async (url) => new Response(String(url).includes('asosh_premium') ? '4102444800000' : 'true', { status: 200 });
+  const s2 = await fetchUserStatus('u2', 'tok');
+  ok('статус: премиум и админ читаются', s2.premiumUntil === 4102444800000 && s2.admin === true, JSON.stringify(s2));
+  globalThis.fetch = async () => { throw new Error('offline'); };
+  const s3 = await fetchUserStatus('u2', 'tok');
+  ok('статус: кеш 60 секунд', s3.premiumUntil === 4102444800000);
+  const s4 = await fetchUserStatus('u2', 'tok', Date.now() + 61_000);
+  ok('статус: кеш истёк, база недоступна — обычный', s4.premiumUntil === null);
+  globalThis.fetch = prevFetch;
+  if (prevUrl === undefined) delete process.env.VITE_FIREBASE_DATABASE_URL; else process.env.VITE_FIREBASE_DATABASE_URL = prevUrl;
+  resetDaily();
+}
 
 if (failed) {
   console.log(`serverSecurity: провалено ${failed}`);

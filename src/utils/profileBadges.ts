@@ -1,7 +1,8 @@
 import { isAdminUid } from '../services/admins';
+import { isPremiumUid } from '../services/premium';
 
 export interface ProfileBadgeInfo {
-  id: 'developer' | 'newbie' | 'veteran';
+  id: 'developer' | 'premium' | 'newbie' | 'veteran';
   label: string;
   icon: string;
   className: string;
@@ -69,6 +70,17 @@ export function getProfileBadges(params: {
       icon: '🛠️',
       className: 'bg-violet-500/25 border border-violet-400/50 text-violet-200',
       title: 'Разработчик приложения',
+    });
+  }
+
+  // Премиум: только по записи asosh_premium, которую пишет админ. Анонимным и гостям — нет.
+  if (params.id && params.id !== 'anonymous' && isPremiumUid(params.id)) {
+    badges.push({
+      id: 'premium',
+      label: 'Премиум',
+      icon: '⭐',
+      className: 'bg-yellow-500/25 border border-yellow-400/60 text-yellow-200',
+      title: 'Премиум АСОШ',
     });
   }
 
