@@ -2753,6 +2753,8 @@ export default function App() {
             onAutoPromptUsed={() => setAssistantPrompt(null)}
             agent={account?.role === 'parent' ? undefined : makeAgentHandlers}
             onOpenScreen={setCurrentScreen}
+            hwTomorrow={hwTomorrow}
+            nowHm={nowHm}
           />
         )}
 
