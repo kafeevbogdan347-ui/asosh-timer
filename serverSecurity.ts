@@ -78,6 +78,9 @@ export function resetDaily(): void {
   statusCache.clear();
 }
 
+/** Идёт ли премиум. Нарочно своя копия, а не импорт из src/: сервер Асошика разворачивается отдельно от приложения. */
+export const isPremiumNow = (until: number | null | undefined, now: number = Date.now()): boolean => typeof until === 'number' && Number.isFinite(until) && until > now;
+
 export interface UserStatus {
   premiumUntil: number | null;
   admin: boolean;

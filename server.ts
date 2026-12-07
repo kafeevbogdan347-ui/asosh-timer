@@ -25,11 +25,11 @@ import {
   fetchUserStatus,
   firebaseApiKey,
   isAllowedOrigin,
+  isPremiumNow,
   rateLimit,
   sanitizeSvg,
   verifyIdToken,
 } from './serverSecurity.ts';
-import { isPremiumActive } from './src/utils/premium.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -250,7 +250,7 @@ async function startServer() {
     const uid = String(res.locals.uid || '');
     const status = await fetchUserStatus(uid, bearerToken(req.headers.authorization));
     if (!status.admin) {
-      const premium = isPremiumActive(status.premiumUntil);
+      const premium = isPremiumNow(status.premiumUntil);
       const limit = premium ? DAILY_LIMIT_PREMIUM : DAILY_LIMIT_FREE;
       if (!dailyAllow(uid, limit)) {
         res.status(429).json({
