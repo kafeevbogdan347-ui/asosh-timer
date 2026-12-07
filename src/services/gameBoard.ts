@@ -11,6 +11,7 @@ import { ref, get, update, query, orderByChild, limitToLast, limitToFirst, start
 import { initFirebase, ensureSignedIn } from './firebaseChat';
 import { myUid } from './classShared';
 import { getMyProfile } from './userService';
+import { ChampBoard, Champion, computeChampions } from './championScore';
 
 export type GameId =
   | 'mine'
@@ -239,4 +240,34 @@ export function formatMetric(metric: MetricInfo, v: number): string {
     return `${v} с`;
   }
   return `${v.toLocaleString('ru-RU')}${metric.unit ? ' ' + metric.unit : ''}`;
+}
+
+// Игры для «Абсолютного чемпиона»: только таблицы рекордов. «Время» и руду не берём — их можно просто нагриндить
+export const CHAMP_GAMES: GameId[] = ['runner', 'mult', 'g2048', 'snake', 'flappy', 'plane', 'math', 'memory'];
+
+// Один раз читает топ-20 каждой из этих игр и считает общий зачёт. null — нет сети или доступа
+export async function fetchChampions(): Promise<Champion[] | null> {
+  const { db } = initFirebase();
+  if (!db || (typeof navigator !== 'undefined' && !navigator.onLine)) return null;
+  try {
+    if (!(await ensureSignedIn())) return null;
+    const boards: ChampBoard[] = await Promise.all(
+      CHAMP_GAMES.map(async (game) => {
+        const asc = GAME_BOARDS[game].metrics.some((m) => m.id === 'best' && m.asc);
+        const base = ref(db, `asosh_games/${game}`);
+        const q = asc ? query(base, orderByChild('best'), startAt(1), limitToFirst(20)) : query(base, orderByChild('best'), limitToLast(20));
+        const rows: (ChampBoard['rows'][number] & { best: number })[] = [];
+        (await get(q)).forEach((c) => {
+          const v = c.val() || {};
+          rows.push({ uid: c.key || '', nick: String(v.nick || 'Ученик'), avatar: String(v.avatar || '🎒'), cls: String(v.cls || ''), best: Number(v.best) || 0 });
+        });
+        const list = rows.filter((r) => r.best > 0).sort((a, b) => (asc ? a.best - b.best : b.best - a.best));
+        return { game, rows: list };
+      })
+    );
+    return computeChampions(boards);
+  } catch (e) {
+    console.warn('champions:', e);
+    return null;
+  }
 }
