@@ -1,5 +1,7 @@
 import { ThemeType } from '../types';
 import { VIP_THEME_IDS } from '../utils/premium';
+import { PACK_THEME_INFOS, PACK_FX } from './themePacks';
+import { THEME_FX, FX_LABEL } from './themeFx';
 
 export { VIP_THEME_IDS, resolveTheme, isVipTheme } from '../utils/premium';
 
@@ -12,8 +14,10 @@ export interface ThemeInfo {
   light: boolean;
   // Только для премиума (⭐)
   vip?: boolean;
-  // Живой эффект VIP-темы (подпись в выборе темы), рисует PremiumThemeLayer
+  // Живой эффект темы (подпись в выборе темы), рисует ThemeFxLayer
   fx?: string;
+  // Новая тема (значок «NEW» в выборе)
+  isNew?: boolean;
   // Мини-превью для выбора темы в настройках
   preview: {
     background: string;
@@ -312,24 +316,20 @@ export const THEMES: ThemeInfo[] = [
 ];
 
 // Светлые темы: для них включается общий светлый режим (тёмный текст на светлых панелях)
-// Отметка VIP у премиум-тем (список — в src/utils/premium.ts) и подпись их живого эффекта
-const VIP_FX_LABEL: Partial<Record<ThemeType, string>> = {
-  midnight_gold: '✨ Золотая пыль',
-  sunset_city: '🌇 Огни города',
-  blossom: '🌸 Лепестки',
-  mocha: '☕ Пар',
-  kraft: '📎 Бумажки',
-  fresh_mint: '🫧 Пузырьки',
-  holo: '🌈 Радужные блёстки',
-  sapphire: '💎 Бриллианты',
-  neon_rain: '🌧 Неоновый дождь',
-  marble: '🪙 Сусальное золото',
-};
+// Темы из наборов (src/data/themePacks.ts) — после рукописных, перед праздничными
+{
+  const at = THEMES.findIndex((x) => x.id === 'hol_newyear');
+  THEMES.splice(at < 0 ? THEMES.length : at, 0, ...PACK_THEME_INFOS());
+}
+
+/** Какой живой эффект у темы (имя пресета из themeFx.ts) или null */
+export const themeFxPreset = (id: string): string | null => THEME_FX[id] ?? PACK_FX[id] ?? null;
+
+// Отметка VIP у премиум-тем (список — в src/utils/premium.ts) и подпись живого эффекта
 for (const t of THEMES) {
-  if (VIP_THEME_IDS.includes(t.id)) {
-    t.vip = true;
-    t.fx = VIP_FX_LABEL[t.id];
-  }
+  if (VIP_THEME_IDS.includes(t.id)) t.vip = true;
+  const fx = themeFxPreset(t.id);
+  if (fx) t.fx = FX_LABEL[fx];
 }
 
 export const LIGHT_THEME_IDS: ThemeType[] = ['light', 'nordic', ...THEMES.filter((t) => t.light).map((t) => t.id)];

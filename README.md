@@ -28,10 +28,18 @@ npm run dev            # http://localhost:3000
 
 Локальный запуск: `npm run build && cd desktop && npm install && npm start`.
 
+## Наборы тем и живые эффекты для всех (v17.18)
+
+- **Наборы тем** — `src/data/themePacks.ts`: тема описывается коротким объектом (`bg`, `card`, `line`, `txt`, `accent`, `btn`, `radius`, `font`, `heading`, `extra`, `fx`), CSS собирает `packCss` и подключает `injectPackCss()` в `main.tsx`. Новая тема = объект в `PACKS` + id в `ThemeType`. 46 тем, из них 8 VIP.
+- **Живые эффекты** — `src/data/themeFx.ts` (пресеты: вид частицы, движение, цвета, сцена) и `src/components/ThemeFxLayer.tsx` (заменил PremiumThemeLayer). Эффект темы — `themeFxPreset(id)` в `themes.ts`: `THEME_FX` для рукописных тем, поле `fx` у наборов. Выключатель — `settings.themeFx`.
+- **Старые темы 2.0** — раздел «СТАРЫЕ ТЕМЫ 2.0» в конце `src/themes.css`.
+- **Фон темы — слой `#app-bg`** — `syncBackgroundLayer()` в `App.tsx` копирует фон с `body` в закреплённый `div#app-bg`, а с body снимает (класс `bg-layer`). Не возвращать `background-attachment: fixed` на body и SVG-линзу на `.nav-bar`: на телефонах из-за них нижняя панель «залипала» при прокрутке.
+- **Выбор темы** — фильтры `THEME_FILTERS` и «🎲 Случайная» в `SettingsScreen.tsx`. Тесты: `tests/themes.test.mjs`.
+
 ## VIP-темы 2.0 (v17.17)
 
 - **10 VIP-тем** — `VIP_THEME_IDS` в `src/utils/premium.ts`; новые: `holo`, `sapphire`, `neon_rain`, `marble` (`src/data/themes.ts`, стили — раздел «VIP-КОЛЛЕКЦИЯ 2.0» в конце `src/themes.css`).
-- **Живые эффекты** — `src/components/PremiumThemeLayer.tsx`: частицы и сцена на CSS (без canvas), порталом в `body` под `#root`. Число частиц зависит от качества графики; в «Экономии», без анимаций и при `prefers-reduced-motion` слой не рисуется. Выключатель — `settings.premiumFx`.
+- **Живые эффекты** — с v17.18 общий `ThemeFxLayer` (см. выше).
 - **Свой цвет акцента** — `settings.premiumAccent` (`#rrggbb`), только с премиумом: App.tsx ставит на `body` `--accent`, `--accent-rgb`, `--accent-ink` и класс `custom-accent`. Цвет текста поверх акцента — `accentInk` (яркость WCAG).
 - **Примерка** — без премиума VIP-тема включается на `THEME_TRY_MS` (60 с), `resolveTheme(theme, premium, trial)`; полоска с отсчётом сверху ведёт на экран Премиума. Тесты: `tests/premium.test.mjs`.
 

@@ -928,9 +928,7 @@ body.lg .nav-bar {
   box-shadow: inset 0 1px 0.5px var(--lg-rim), inset 0 -1px 0.5px rgba(255, 255, 255, 0.1), var(--lg-shadow);
 }
 body.lg.ui-light .nav-bar { background: linear-gradient(160deg, var(--lg-tint), var(--lg-tint2)); }
-body.lg-refract .nav-bar {
-  backdrop-filter: url(#lg-refract) blur(10px) saturate(2) brightness(1.06);
-}
+/* линзу (SVG-фильтр) с нижней панели убрали: на телефонах из-за неё панель «залипала» при прокрутке */
 body.lg .nav-bar button { transition: background 0.3s ease, color 0.2s ease, transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
 body.lg .nav-bar button:active { transform: scale(1.12); }
 body.lg .nav-bar button.active {
@@ -1525,7 +1523,11 @@ body.lg-pro .glass-tile::before {
   background:
     radial-gradient(260px circle at var(--mx, 30%) var(--my, 10%), rgba(255, 255, 255, 0.22), transparent 60%),
     linear-gradient(125deg, rgba(255, 255, 255, 0.16) 0%, transparent 45%);
-  background-attachment: fixed, scroll;
+}
+/* на компьютере блик «прибит» к экрану; на телефонах fixed-фон тормозит прокрутку */
+@media (hover: hover) and (pointer: fine) {
+  body.lg-pro .card::after,
+  body.lg-pro .glass-tile::before { background-attachment: fixed, scroll; }
 }
 /* линза на карточках — только Chromium (Android, Chrome, Edge) */
 body.lg-pro.lg-refract .card {
@@ -1536,159 +1538,218 @@ body.lg-pro.no-anim #root::before { animation: none; }
 /* ============================================================
    ⭐ VIP-КОЛЛЕКЦИЯ 2.0 (v17.17, только премиум)
    Прокачанные шесть VIP-тем, четыре новые и их живые эффекты.
-   Частицы и сцены рисует PremiumThemeLayer (src/components/PremiumThemeLayer.tsx):
-   слой .pfx лежит под #root, нажатиям не мешает.
+   Частицы и сцены рисует ThemeFxLayer (src/components/ThemeFxLayer.tsx):
+   слой .fx лежит под #root, нажатиям не мешает (ThemeFxLayer).
    ============================================================ */
 
-/* ---------- Слой живых эффектов ---------- */
-.pfx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; }
-.pfx-p { position: absolute; display: block; will-change: transform, opacity; animation-iteration-count: infinite; }
-.pfx-fall .pfx-p { top: -40px; animation-name: pfxFall; animation-timing-function: linear; }
-.pfx-rise .pfx-p { bottom: -120px; animation-name: pfxRise; animation-timing-function: linear; }
-.pfx-twinkle .pfx-p { animation-name: pfxTwinkle; animation-timing-function: ease-in-out; }
-@keyframes pfxFall {
+/* ---------- ЖИВЫЕ ЭФФЕКТЫ ТЕМ (ThemeFxLayer, пресеты — src/data/themeFx.ts) ---------- */
+.fx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; }
+.fx-p { position: absolute; display: block; font-style: normal; line-height: 1; will-change: transform, opacity; animation-iteration-count: infinite; opacity: var(--fx-o, 1); }
+
+/* движения */
+.fx-m-fall .fx-p { top: -40px; animation-name: fxFall; animation-timing-function: linear; }
+.fx-m-rise .fx-p { bottom: -120px; animation-name: fxRise; animation-timing-function: linear; }
+.fx-m-twinkle .fx-p { animation-name: fxTwinkle; animation-timing-function: ease-in-out; }
+.fx-m-drift .fx-p { left: -15% !important; animation-name: fxDrift; animation-timing-function: linear; }
+.fx-m-drift .fx-p:nth-child(2n) { animation-name: fxDriftBack; left: auto !important; right: -15%; }
+.fx-m-wander .fx-p { animation-name: fxWander; animation-timing-function: ease-in-out; animation-direction: alternate; }
+.fx-m-meteor .fx-p { animation-name: fxMeteor; animation-timing-function: ease-in; }
+.fx-m-steam .fx-p { bottom: -120px; animation-name: fxSteam; animation-timing-function: ease-out; }
+.fx-m-bubble .fx-p { bottom: -60px; animation-name: fxBubble; animation-timing-function: ease-in; }
+.fx-m-rain .fx-p { top: -40px; margin-left: 14vh; animation-name: fxRain; animation-timing-function: linear; }
+.fx-m-sparkfall .fx-p { top: -10px; animation-name: fxSparkFall; animation-timing-function: cubic-bezier(0.5, 0, 1, 1); }
+@keyframes fxFall {
   0% { transform: translate3d(0, -5vh, 0) rotate3d(1, 1, 0, 0deg); }
   50% { transform: translate3d(calc(var(--drift) * 0.6), 55vh, 0) rotate3d(1, 0.4, 0.2, calc(var(--spin) * 0.5)); }
   100% { transform: translate3d(var(--drift), 112vh, 0) rotate3d(1, 0.4, 0.2, var(--spin)); }
 }
-@keyframes pfxRise {
+@keyframes fxRise {
   0% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0; }
-  10% { opacity: 1; }
+  10% { opacity: var(--fx-o, 1); }
   50% { transform: translate3d(calc(var(--drift) * 0.5), -60vh, 0) scale(1); }
-  90% { opacity: 1; }
+  90% { opacity: var(--fx-o, 1); }
   100% { transform: translate3d(var(--drift), -125vh, 0) scale(1.1); opacity: 0; }
 }
-@keyframes pfxTwinkle {
+@keyframes fxTwinkle {
   0%, 100% { transform: translate3d(0, 0, 0) scale(0) rotate(0deg); opacity: 0; }
-  45% { opacity: 1; }
-  50% { transform: translate3d(calc(var(--drift) * 0.08), -14px, 0) scale(1) rotate(45deg); opacity: 1; }
-  60% { opacity: 0.9; }
+  45% { opacity: var(--fx-o, 1); }
+  50% { transform: translate3d(calc(var(--drift) * 0.08), -14px, 0) scale(1) rotate(45deg); opacity: var(--fx-o, 1); }
 }
-/* четырёхлучевая звёздочка: золото, голограмма, бриллианты */
-.pfx-gold .pfx-p, .pfx-prism .pfx-p, .pfx-diamonds .pfx-p {
-  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
-  background: radial-gradient(circle, #fff 0 18%, var(--c) 45%);
+@keyframes fxDrift {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(32vw, -14px, 0); }
+  50% { transform: translate3d(65vw, 10px, 0); }
+  75% { transform: translate3d(97vw, -8px, 0); }
+  100% { transform: translate3d(130vw, 0, 0); }
 }
-.pfx-gold .pfx-p { width: 10px !important; height: 10px !important; transform-origin: center; }
-.pfx-gold .pfx-p:nth-child(3n) { width: 6px !important; height: 6px !important; }
-.pfx-diamonds .pfx-p { width: 14px !important; height: 14px !important; filter: brightness(1.4); }
-.pfx-diamonds .pfx-p:nth-child(4n) { width: 22px !important; height: 22px !important; }
-.pfx-prism .pfx-p { width: 12px !important; height: 12px !important; animation-name: pfxTwinkle, pfxHue; animation-duration: inherit, 5s; }
-@keyframes pfxHue { to { filter: hue-rotate(360deg); } }
-/* лепестки сакуры */
-.pfx-petals .pfx-p {
-  border-radius: 150% 0 150% 0 / 100% 0 100% 0;
-  background: linear-gradient(135deg, var(--c), #fff 85%);
-  box-shadow: inset -1px -1px 2px rgba(219, 39, 119, 0.25);
-  opacity: 0.9;
+@keyframes fxDriftBack {
+  0% { transform: translate3d(0, 0, 0) scaleX(-1); }
+  50% { transform: translate3d(-65vw, 12px, 0) scaleX(-1); }
+  100% { transform: translate3d(-130vw, 0, 0) scaleX(-1); }
 }
-/* огни города: тёплые размытые пятна */
-.pfx-city .pfx-p { border-radius: 50%; background: var(--c); filter: blur(2px); opacity: 0.55; box-shadow: 0 0 12px var(--c); }
-/* пар над кофе */
-.pfx-steam .pfx-p {
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 240, 225, 0.16), transparent);
-  filter: blur(6px);
-  animation-name: pfxSteam;
-  animation-timing-function: ease-out;
+@keyframes fxWander {
+  0% { transform: translate3d(0, 0, 0); opacity: calc(var(--fx-o, 1) * 0.3); }
+  30% { transform: translate3d(calc(var(--drift) * 0.3), -24px, 0); opacity: var(--fx-o, 1); }
+  60% { transform: translate3d(calc(var(--drift) * -0.2), 18px, 0); opacity: calc(var(--fx-o, 1) * 0.5); }
+  100% { transform: translate3d(calc(var(--drift) * 0.4), -10px, 0); opacity: var(--fx-o, 1); }
 }
-@keyframes pfxSteam {
+@keyframes fxMeteor {
+  0%, 82% { transform: translate3d(0, 0, 0) rotate(-35deg); opacity: 0; }
+  84% { opacity: 1; }
+  100% { transform: translate3d(-38vw, 26vh, 0) rotate(-35deg); opacity: 0; }
+}
+@keyframes fxSteam {
   0% { transform: translate3d(0, 0, 0) scale(0.5, 0.8); opacity: 0; }
   20% { opacity: 1; }
   60% { transform: translate3d(calc(var(--drift) * 0.4), -45vh, 0) scale(1.1, 1.4); opacity: 0.7; }
   100% { transform: translate3d(var(--drift), -80vh, 0) scale(1.6, 2); opacity: 0; }
 }
-/* обрывки крафт-бумаги */
-.pfx-paper .pfx-p { background: var(--c); border: 1px solid rgba(122, 90, 58, 0.35); border-radius: 1px; box-shadow: 1px 1px 0 rgba(59, 42, 26, 0.15); opacity: 0.85; }
-.pfx-paper .pfx-p:nth-child(3n) { border-radius: 50%; background: #a0442c; border: 0; width: 6px !important; height: 6px !important; }
-/* пузырьки в мятной воде */
-.pfx-bubbles .pfx-p {
-  border-radius: 50%;
-  border: 1px solid rgba(5, 150, 105, 0.35);
-  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.95) 0 14%, rgba(167, 243, 208, 0.35) 40%, rgba(255, 255, 255, 0.1) 70%);
-  animation-name: pfxBubble;
-  animation-timing-function: ease-in;
-}
-@keyframes pfxBubble {
+@keyframes fxBubble {
   0% { transform: translate3d(0, 0, 0); opacity: 0; }
-  10% { opacity: 1; }
+  10% { opacity: var(--fx-o, 1); }
   25% { transform: translate3d(14px, -30vh, 0); }
   50% { transform: translate3d(-10px, -60vh, 0); }
-  75% { transform: translate3d(12px, -90vh, 0); opacity: 1; }
+  75% { transform: translate3d(12px, -90vh, 0); opacity: var(--fx-o, 1); }
   100% { transform: translate3d(0, -125vh, 0); opacity: 0; }
 }
-/* неоновый дождь: косые светящиеся штрихи */
-.pfx-rain .pfx-p {
-  margin-left: 14vh;
-  border-radius: 2px;
-  background: linear-gradient(180deg, transparent, var(--c));
-  box-shadow: 0 0 6px var(--c);
-  opacity: 0.55;
-  animation-name: pfxRain;
-}
-@keyframes pfxRain {
+@keyframes fxRain {
   from { transform: translate3d(0, -8vh, 0) rotate(14deg); }
   to { transform: translate3d(-29vh, 116vh, 0) rotate(14deg); }
 }
-/* сусальное золото: неровные хлопья */
-.pfx-goldleaf .pfx-p {
-  clip-path: polygon(10% 20%, 45% 0, 90% 15%, 100% 60%, 70% 100%, 25% 90%, 0 55%);
-  background: linear-gradient(135deg, #f5e3a3, var(--c) 50%, #8a6d1f);
-  opacity: 0.85;
+@keyframes fxSparkFall {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  5% { opacity: 1; }
+  100% { transform: translate3d(var(--drift), 70vh, 0); opacity: 0; }
 }
 
-/* сцены */
-.pfx-sweep {
-  position: absolute; inset: -20% -60%;
-  background: linear-gradient(105deg, transparent 42%, rgba(241, 210, 122, 0.09) 48%, rgba(255, 243, 196, 0.16) 50%, rgba(241, 210, 122, 0.09) 52%, transparent 58%);
-  animation: pfxSweep 11s ease-in-out infinite;
+/* внешний вид частиц */
+.fx-s-star .fx-p {
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  background: radial-gradient(circle, #fff 0 18%, var(--c) 45%);
 }
-.pfx-sweep-soft { background: linear-gradient(105deg, transparent 42%, rgba(200, 162, 74, 0.1) 49%, rgba(255, 255, 255, 0.35) 50%, rgba(200, 162, 74, 0.1) 51%, transparent 58%); animation-duration: 14s; }
-@keyframes pfxSweep { 0%, 15% { transform: translateX(-45%); } 65%, 100% { transform: translateX(45%); } }
-.pfx-sun {
+.fx-s-dot .fx-p { border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.fx-s-glow .fx-p { border-radius: 50%; background: radial-gradient(circle, var(--c), transparent 70%); filter: blur(2px); }
+.fx-s-firefly .fx-p { border-radius: 50%; background: #fff; box-shadow: 0 0 6px 2px var(--c), 0 0 18px 6px var(--c); }
+.fx-s-petal .fx-p {
+  border-radius: 150% 0 150% 0 / 100% 0 100% 0;
+  background: linear-gradient(135deg, var(--c), #fff 85%);
+  box-shadow: inset -1px -1px 2px rgba(0, 0, 0, 0.12);
+}
+.fx-s-steam .fx-p { border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 240, 225, 0.16), transparent); filter: blur(6px); }
+.fx-s-paper .fx-p { background: var(--c); border: 1px solid rgba(122, 90, 58, 0.35); border-radius: 1px; box-shadow: 1px 1px 0 rgba(59, 42, 26, 0.15); }
+.fx-s-paper .fx-p:nth-child(3n) { border-radius: 50%; background: #a0442c; border: 0; width: 6px !important; height: 6px !important; }
+.fx-s-bubble .fx-p {
+  border-radius: 50%;
+  border: 1px solid rgba(var(--accent-rgb), 0.4);
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.95) 0 14%, rgba(var(--accent-rgb), 0.25) 40%, rgba(255, 255, 255, 0.08) 70%);
+}
+.fx-s-streak .fx-p { border-radius: 2px; background: linear-gradient(180deg, transparent, var(--c)); box-shadow: 0 0 6px var(--c); opacity: 0.6; }
+.fx-m-meteor .fx-p { background: linear-gradient(180deg, transparent, var(--c)); box-shadow: 0 0 8px var(--c); }
+.fx-s-flake .fx-p { clip-path: polygon(10% 20%, 45% 0, 90% 15%, 100% 60%, 70% 100%, 25% 90%, 0 55%); background: linear-gradient(135deg, #fff6d5, var(--c) 50%, rgba(0, 0, 0, 0.35)); }
+.fx-s-square .fx-p { background: var(--c); }
+.fx-s-neonsq .fx-p { background: var(--c); box-shadow: 0 0 8px var(--c), 0 0 2px #fff; }
+.fx-s-char .fx-p { color: var(--c); font-weight: 800; white-space: nowrap; text-shadow: 0 0 6px rgba(255, 255, 255, 0.15); }
+.fx-s-cloud .fx-p { border-radius: 999px; background: var(--c); filter: blur(10px); box-shadow: 30px -14px 0 6px var(--c), -26px -8px 0 2px var(--c); }
+.fx-s-star.fx-m-twinkle .fx-p:nth-child(5n) { animation-name: fxTwinkle, fxHue; animation-duration: inherit, 6s; }
+@keyframes fxHue { to { filter: hue-rotate(360deg); } }
+
+/* сцены */
+.fx-sc-sweep {
+  position: absolute; inset: -20% -60%;
+  background: linear-gradient(105deg, transparent 42%, rgba(var(--accent-rgb), 0.08) 48%, rgba(255, 255, 255, 0.14) 50%, rgba(var(--accent-rgb), 0.08) 52%, transparent 58%);
+  animation: fxSweep 11s ease-in-out infinite;
+}
+.fx-sc-sweep-soft { background: linear-gradient(105deg, transparent 42%, rgba(var(--accent-rgb), 0.1) 49%, rgba(255, 255, 255, 0.35) 50%, rgba(var(--accent-rgb), 0.1) 51%, transparent 58%); animation-duration: 14s; }
+@keyframes fxSweep { 0%, 15% { transform: translateX(-45%); } 65%, 100% { transform: translateX(45%); } }
+.fx-sc-sun {
   position: absolute; right: 12%; bottom: 10vh; width: 38vmin; height: 38vmin; border-radius: 50%;
   background: radial-gradient(circle at 50% 45%, #fff4c2 0, #ffd27f 30%, #ff8a4c 62%, rgba(255, 94, 98, 0) 72%);
-  box-shadow: 0 0 120px 40px rgba(255, 138, 76, 0.35);
-  animation: pfxSun 40s ease-in-out infinite alternate;
+  box-shadow: 0 0 120px 40px rgba(255, 138, 76, 0.3);
+  opacity: 0.85;
+  animation: fxSun 40s ease-in-out infinite alternate;
 }
-@keyframes pfxSun { from { transform: translateY(-6vh) scale(1); } to { transform: translateY(6vh) scale(1.06); filter: saturate(1.3) hue-rotate(-12deg); } }
-.pfx-branch { position: absolute; top: -6px; right: -8px; width: min(46vw, 260px); height: auto; opacity: 0.9; filter: drop-shadow(0 4px 8px rgba(219, 39, 119, 0.18)); transform-origin: 100% 0; animation: pfxBranch 7s ease-in-out infinite alternate; }
-@keyframes pfxBranch { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
-.pfx-caustics {
+@keyframes fxSun { from { transform: translateY(-6vh) scale(1); } to { transform: translateY(6vh) scale(1.06); filter: saturate(1.3) hue-rotate(-12deg); } }
+.fx-sc-branch { position: absolute; top: -6px; right: -8px; width: min(46vw, 260px); height: auto; opacity: 0.9; filter: drop-shadow(0 4px 8px rgba(219, 39, 119, 0.18)); transform-origin: 100% 0; animation: fxBranch 7s ease-in-out infinite alternate; }
+@keyframes fxBranch { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+.fx-sc-caustics {
   position: absolute; inset: -20%;
   background:
-    radial-gradient(30% 22% at 20% 30%, rgba(110, 231, 183, 0.28), transparent 70%),
-    radial-gradient(26% 20% at 75% 60%, rgba(52, 211, 153, 0.22), transparent 70%),
-    radial-gradient(22% 18% at 40% 85%, rgba(167, 243, 208, 0.3), transparent 70%);
-  animation: pfxCaustics 16s ease-in-out infinite alternate;
+    radial-gradient(30% 22% at 20% 30%, rgba(var(--accent-rgb), 0.22), transparent 70%),
+    radial-gradient(26% 20% at 75% 60%, rgba(var(--accent-rgb), 0.16), transparent 70%),
+    radial-gradient(22% 18% at 40% 85%, rgba(255, 255, 255, 0.14), transparent 70%);
+  animation: fxCaustics 16s ease-in-out infinite alternate;
 }
-@keyframes pfxCaustics { to { transform: translate(6%, -5%) rotate(10deg) scale(1.1); } }
-.pfx-holo {
+@keyframes fxCaustics { to { transform: translate(6%, -5%) rotate(10deg) scale(1.1); } }
+.fx-sc-holo {
   position: absolute; inset: 0;
   background: linear-gradient(115deg, #ff9de2, #9dfcff, #c4a1ff, #fff59d, #a7ffb5, #ff9de2);
-  background-size: 400% 400%;
-  mix-blend-mode: soft-light;
-  opacity: 0.55;
-  animation: pfxHoloShift 16s linear infinite;
+  background-size: 400% 400%; mix-blend-mode: soft-light; opacity: 0.55;
+  animation: fxHoloShift 16s linear infinite;
 }
-@keyframes pfxHoloShift { from { background-position: 0% 50%; } to { background-position: 400% 50%; } }
-.pfx-rays {
+@keyframes fxHoloShift { from { background-position: 0% 50%; } to { background-position: 400% 50%; } }
+.fx-sc-rays {
   position: absolute; left: 50%; top: -60vmax; width: 120vmax; height: 120vmax; margin-left: -60vmax;
-  background: repeating-conic-gradient(from 0deg, rgba(191, 219, 254, 0.07) 0 4deg, transparent 4deg 14deg);
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.06) 0 4deg, transparent 4deg 14deg);
   -webkit-mask: radial-gradient(circle, #000 0, transparent 70%); mask: radial-gradient(circle, #000 0, transparent 70%);
-  animation: pfxRays 90s linear infinite;
+  animation: fxRays 90s linear infinite;
 }
-@keyframes pfxRays { to { transform: rotate(360deg); } }
-.pfx-glow {
+@keyframes fxRays { to { transform: rotate(360deg); } }
+.fx-sc-glow {
   position: absolute; left: 0; right: 0; bottom: 0; height: 30vh;
   background:
-    radial-gradient(60% 70% at 25% 100%, rgba(255, 46, 136, 0.35), transparent 70%),
-    radial-gradient(55% 60% at 80% 100%, rgba(34, 243, 255, 0.28), transparent 70%);
-  animation: pfxNeonFlicker 6s steps(1) infinite;
+    radial-gradient(60% 70% at 25% 100%, rgba(var(--accent-rgb), 0.3), transparent 70%),
+    radial-gradient(55% 60% at 80% 100%, rgba(255, 46, 136, 0.22), transparent 70%);
+  animation: fxFlicker 6s steps(1) infinite;
 }
-@keyframes pfxNeonFlicker { 0%, 100% { opacity: 1; } 41% { opacity: 0.6; } 42% { opacity: 1; } 43% { opacity: 0.5; } 44% { opacity: 1; } 78% { opacity: 0.85; } }
-body.no-anim .pfx, body.low .pfx { display: none; }
-@media (prefers-reduced-motion: reduce) { .pfx { display: none; } }
+@keyframes fxFlicker { 0%, 100% { opacity: 1; } 41% { opacity: 0.6; } 42% { opacity: 1; } 43% { opacity: 0.5; } 44% { opacity: 1; } 78% { opacity: 0.85; } }
+.fx-sc-aurora {
+  position: absolute; left: -20%; right: -20%; top: -5%; height: 60vh;
+  background:
+    linear-gradient(100deg, transparent 10%, rgba(110, 231, 183, 0.32) 25%, transparent 40%, rgba(167, 139, 250, 0.28) 55%, transparent 70%, rgba(56, 189, 248, 0.25) 85%, transparent);
+  filter: blur(24px);
+  -webkit-mask: linear-gradient(180deg, #000 0, transparent 100%); mask: linear-gradient(180deg, #000 0, transparent 100%);
+  animation: fxAurora 18s ease-in-out infinite alternate;
+}
+@keyframes fxAurora { 0% { transform: translateX(-8%) skewY(-4deg) scaleY(1); } 50% { transform: translateX(4%) skewY(3deg) scaleY(1.2); } 100% { transform: translateX(10%) skewY(-2deg) scaleY(0.9); } }
+.fx-sc-mist {
+  position: absolute; left: -30%; right: -30%; bottom: -5vh; height: 40vh;
+  background:
+    radial-gradient(40% 50% at 25% 80%, rgba(255, 255, 255, 0.22), transparent 70%),
+    radial-gradient(45% 55% at 70% 90%, rgba(255, 255, 255, 0.18), transparent 70%);
+  filter: blur(10px);
+  animation: fxMist 30s ease-in-out infinite alternate;
+}
+@keyframes fxMist { to { transform: translateX(12%); } }
+.fx-sc-moon {
+  position: absolute; left: 8%; top: 7vh; width: 22vmin; height: 22vmin; border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #fffef2, #fef3c7 45%, #e5e7eb 70%);
+  box-shadow: 0 0 60px 18px rgba(254, 243, 199, 0.25), inset -10px -8px 0 rgba(0, 0, 0, 0.06);
+  opacity: 0.85;
+  animation: fxMoon 12s ease-in-out infinite alternate;
+}
+@keyframes fxMoon { to { box-shadow: 0 0 80px 26px rgba(254, 243, 199, 0.35), inset -10px -8px 0 rgba(0, 0, 0, 0.06); } }
+.fx-sc-nebula {
+  position: absolute; inset: -30%;
+  background:
+    radial-gradient(28% 22% at 30% 30%, rgba(var(--accent-rgb), 0.28), transparent 70%),
+    radial-gradient(24% 20% at 70% 55%, rgba(236, 72, 153, 0.2), transparent 70%),
+    radial-gradient(26% 20% at 45% 80%, rgba(56, 189, 248, 0.2), transparent 70%);
+  filter: blur(14px);
+  animation: fxNebula 80s linear infinite;
+}
+@keyframes fxNebula { to { transform: rotate(360deg); } }
+.fx-sc-lightning { position: absolute; inset: 0; background: rgba(226, 232, 240, 0.9); opacity: 0; animation: fxLightning 9s linear infinite; }
+@keyframes fxLightning { 0%, 60%, 63%, 66%, 100% { opacity: 0; } 61% { opacity: 0.35; } 64% { opacity: 0.22; } }
+.fx-sc-scan { position: absolute; left: 0; right: 0; top: 0; height: 18vh; background: linear-gradient(180deg, transparent, rgba(var(--accent-rgb), 0.08), transparent); animation: fxScan 6s linear infinite; }
+@keyframes fxScan { from { transform: translateY(-20vh); } to { transform: translateY(120vh); } }
+.fx-sc-candle {
+  position: absolute; inset: 0;
+  background: radial-gradient(60% 50% at 50% 100%, rgba(253, 186, 116, 0.22), transparent 70%), radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.45));
+  animation: fxCandle 3s ease-in-out infinite alternate;
+}
+@keyframes fxCandle { 0% { opacity: 0.85; } 30% { opacity: 1; } 55% { opacity: 0.9; } 100% { opacity: 1; } }
+body.no-anim .fx, body.low .fx { display: none; }
+@media (prefers-reduced-motion: reduce) { .fx { display: none; } }
 
 /* ---------- ПОЛНОЧЬ И ЗОЛОТО 2.0 ---------- */
 @keyframes vipGoldText { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
@@ -1726,7 +1787,7 @@ body.theme-midnight_gold .lesson.current .num { background: #d4af37; color: #0a0
 body.theme-midnight_gold .nav-bar { box-shadow: 0 -1px 0 rgba(212, 175, 55, 0.25), 0 14px 40px rgba(0, 0, 0, 0.7); }
 
 /* ---------- ЗАКАТНЫЙ ГОРОД 2.0 ---------- */
-body.theme-sunset_city::before { z-index: 1; }
+body.theme-sunset_city::before { z-index: 1; } /* дома поверх солнца из слоя эффектов */
 /* горящие окна в небоскрёбах (маска — те же дома) */
 body.theme-sunset_city::after {
   content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 22vh; z-index: 1; pointer-events: none;
@@ -2027,3 +2088,153 @@ body.custom-accent :is([class~="bg-cyan-400"], [class~="bg-cyan-500"]) { backgro
 /* «Экономия» и выключенные анимации: VIP-темы без переливов и мерцания */
 body:is(.low, .no-anim):is(.theme-midnight_gold, .theme-sunset_city, .theme-holo, .theme-sapphire, .theme-neon_rain, .theme-marble) :is(h1, h2, .card, .btn, .bellWidget) { animation: none !important; }
 body:is(.low, .no-anim) .vip-tile { animation: none; }
+
+/* Значки на плитках выбора темы */
+.vip-fx-badge.fx-badge-free { color: #fff; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(255, 255, 255, 0.25); backdrop-filter: blur(4px); }
+.theme-new-badge {
+  position: absolute; top: 6px; left: 6px; z-index: 1;
+  font-size: 9px; font-weight: 900; line-height: 1; padding: 3px 6px; border-radius: 999px; letter-spacing: 0.06em;
+  color: #fff; background: linear-gradient(135deg, #f43f5e, #f97316);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* ============================================================
+   СТАРЫЕ ТЕМЫ 2.0 (v17.18): живые эффекты (ThemeFxLayer) и доработка вида
+   ============================================================ */
+@keyframes themeBellBreath { 0%, 100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.0), var(--sh); } 50% { box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.12), 0 0 26px rgba(var(--accent-rgb), 0.22); } }
+@keyframes themeCurrentPulse { 0%, 100% { box-shadow: inset 3px 0 0 var(--accent), 0 0 0 rgba(var(--accent-rgb), 0); } 50% { box-shadow: inset 3px 0 0 var(--accent), 0 0 18px rgba(var(--accent-rgb), 0.28); } }
+
+/* ТЁМНАЯ: мягкое дыхание звонка, бирюзовая полоса у текущего урока, заголовки с отливом */
+body.theme-dark .bellWidget { animation: themeBellBreath 5s ease-in-out infinite; }
+body.theme-dark .lesson.current { background: rgba(45, 212, 191, 0.07); animation: themeCurrentPulse 4s ease-in-out infinite; }
+body.theme-dark h1, body.theme-dark h2 { text-shadow: 0 0 18px rgba(45, 212, 191, 0.25); }
+
+/* ТЕТРАДЬ: скрепка, выделение маркером и записка на звонке */
+body.theme-notebook .card::before {
+  content: ""; position: absolute; top: -10px; right: 22px; width: 12px; height: 30px; pointer-events: none;
+  border: 2px solid #94a3b8; border-radius: 8px; border-bottom-color: transparent; transform: rotate(8deg);
+}
+body.theme-notebook .lesson.current { background: linear-gradient(transparent 55%, rgba(250, 204, 21, 0.45) 55%); border-style: solid; border-color: #dc2626; }
+body.theme-notebook h1, body.theme-notebook h2 { text-decoration: underline wavy rgba(220, 38, 38, 0.45); text-underline-offset: 6px; }
+
+/* ПИКСЕЛИ: мигающая стрелка у текущего урока и «пиксельное» мигание звонка */
+@keyframes pixelBlink { 50% { opacity: 0; } }
+body.theme-pixel .lesson.current { position: relative; }
+body.theme-pixel .lesson.current::before { content: "►"; position: absolute; left: -2px; top: 50%; transform: translateY(-50%); color: #7cf27c; font-size: 12px; animation: pixelBlink 0.8s steps(1) infinite; }
+body.theme-pixel .bellWidget { animation: pixelBorder 1.6s steps(1) infinite; }
+@keyframes pixelBorder { 50% { border-color: #ff6ec7; } }
+body.theme-pixel h1, body.theme-pixel h2 { text-shadow: 3px 3px 0 #000, -1px 0 #ff6ec7; }
+
+/* КОСМОС: планета в углу и светящийся текущий урок */
+body.theme-space .card:first-child::before {
+  content: ""; position: absolute; top: -18px; right: -14px; width: 44px; height: 44px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #f0abfc, #7c3aed 60%, #2e1065);
+  box-shadow: 0 0 0 4px rgba(196, 181, 253, 0.15), 0 0 24px rgba(192, 132, 252, 0.45);
+}
+body.theme-space .lesson.current { background: rgba(192, 132, 252, 0.1); animation: themeCurrentPulse 4s ease-in-out infinite; }
+body.theme-space .bellWidget { animation: themeBellBreath 5s ease-in-out infinite; }
+
+/* УРАЛЬСКАЯ ЗИМА: иней по краю карточек и морозные заголовки */
+body.theme-winter .card { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -10px 18px -12px rgba(255, 255, 255, 0.5), var(--sh); }
+body.theme-winter .card::before {
+  content: ""; position: absolute; left: 10px; right: 10px; top: -4px; height: 8px; pointer-events: none; border-radius: 8px;
+  background: radial-gradient(circle at 6px 4px, #fff 0 3px, transparent 3.5px) 0 0 / 14px 8px repeat-x; opacity: 0.85;
+}
+body.theme-winter h1, body.theme-winter h2 { color: #fff; text-shadow: 0 0 12px rgba(189, 224, 254, 0.8); }
+body.theme-winter .lesson.current { background: rgba(189, 224, 254, 0.16); box-shadow: inset 3px 0 0 #bde0fe; }
+
+/* НЕОН 80-х: мерцающие неоновые заголовки и бегущая рамка у звонка */
+@keyframes neonHue { to { filter: hue-rotate(360deg); } }
+body.theme-neon_grid h1, body.theme-neon_grid h2 { color: #fff; text-shadow: 0 0 4px #ff2bd6, 0 0 12px #ff2bd6, 0 0 24px #22f3ff; animation: vipNeonFlicker 8s linear infinite; }
+body.theme-neon_grid .bellWidget { animation: neonHue 12s linear infinite; }
+body.theme-neon_grid .lesson.current { box-shadow: 0 0 0 1px #22f3ff, 0 0 16px rgba(34, 243, 255, 0.45); }
+
+/* ШКОЛЬНАЯ ДОСКА: подчёркивание мелом и «стёртый» текущий урок */
+body.theme-chalk h1, body.theme-chalk h2 { text-decoration: underline rgba(253, 230, 138, 0.6); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+body.theme-chalk .lesson.current { background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.08); }
+body.theme-chalk .card::before { content: ""; position: absolute; bottom: -7px; right: 18px; width: 46px; height: 10px; border-radius: 3px; pointer-events: none; background: linear-gradient(90deg, #f4f1e8 0 70%, #fde68a 70%); transform: rotate(-4deg); opacity: 0.85; }
+
+/* МИНИМАЛИЗМ: тонкая чёрная линия у текущего урока, больше воздуха */
+body.theme-minimal .lesson.current { box-shadow: inset 3px 0 0 #111; }
+body.theme-minimal h1 { letter-spacing: -0.02em; }
+
+/* ГЛУБИНА МОРЯ: колышущийся звонок и светящийся текущий урок */
+@keyframes seaSway { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+body.theme-deep_sea .bellWidget { animation: seaSway 4s ease-in-out infinite; }
+body.theme-deep_sea .lesson.current { background: rgba(34, 211, 238, 0.12); box-shadow: inset 3px 0 0 #22d3ee, 0 0 18px rgba(34, 211, 238, 0.25); }
+body.theme-deep_sea h1, body.theme-deep_sea h2 { color: #a5f3fc; text-shadow: 0 0 14px rgba(34, 211, 238, 0.5); }
+
+/* ТАЙГА: ёлочки внизу и тёплый свет у текущего урока */
+body.theme-taiga::after {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 16vh; z-index: 0; pointer-events: none;
+  background:
+    linear-gradient(135deg, transparent 50%, #071510 50%) 0 100% / 30px 60px repeat-x,
+    linear-gradient(225deg, transparent 50%, #071510 50%) 15px 100% / 30px 60px repeat-x;
+  opacity: 0.9;
+}
+body.theme-taiga .lesson.current { background: rgba(253, 224, 71, 0.08); box-shadow: inset 3px 0 0 #a3e635, 0 0 16px rgba(253, 224, 71, 0.18); }
+body.theme-taiga h1, body.theme-taiga h2 { color: #d9f99d; }
+
+/* ЛАВА: раскалённые заголовки и пульсирующий звонок */
+body.theme-lava h1, body.theme-lava h2 { background: linear-gradient(90deg, #fde047, #fb923c, #ef4444, #fde047); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: vipGoldText 5s linear infinite; }
+body.theme-lava .bellWidget { animation: themeBellBreath 3.5s ease-in-out infinite; }
+body.theme-lava .lesson.current { background: rgba(251, 146, 60, 0.12); animation: themeCurrentPulse 3s ease-in-out infinite; }
+
+/* СЕВЕРНОЕ СИЯНИЕ: переливающиеся заголовки */
+body.theme-northern h1, body.theme-northern h2 { background: linear-gradient(90deg, #6ee7b7, #a78bfa, #38bdf8, #6ee7b7); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: vipGoldText 9s linear infinite; }
+body.theme-northern .lesson.current { background: rgba(110, 231, 183, 0.1); box-shadow: inset 3px 0 0 #6ee7b7; }
+
+/* ЧЕРТЁЖ: размерные засечки на карточках и рамка-штамп */
+body.theme-blueprint .card::before {
+  content: ""; position: absolute; left: 12px; right: 12px; top: -7px; height: 6px; pointer-events: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.7); border-right: 1px solid rgba(255, 255, 255, 0.7);
+  background: linear-gradient(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.7)) 0 50% / 100% 1px no-repeat;
+}
+body.theme-blueprint h1, body.theme-blueprint h2 { text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* РАССВЕТ: тёплое солнце-отсвет и мягкий текущий урок */
+body.theme-dawn h1, body.theme-dawn h2 { background: linear-gradient(90deg, #c2410c, #f97316, #db2777); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+body.theme-dawn .lesson.current { background: rgba(249, 115, 22, 0.1); box-shadow: inset 3px 0 0 #f97316; }
+
+/* КОМИКС: «пузырь» у звонка и наклонные заголовки */
+body.theme-comic h1, body.theme-comic h2 { transform: rotate(-1.5deg); display: inline-block; text-shadow: 2px 2px 0 #facc15; }
+body.theme-comic .bellWidget { position: relative; }
+body.theme-comic .bellWidget::after { content: ""; position: absolute; left: 26px; bottom: -12px; border: 10px solid transparent; border-top-color: #111; border-bottom: 0; }
+body.theme-comic .lesson.current { box-shadow: 4px 4px 0 #111; }
+
+/* КОНФЕТКА: полосатая карамельная рамка у звонка */
+body.theme-candy .bellWidget { border: 3px solid transparent; background: linear-gradient(#fff, #fff) padding-box, repeating-linear-gradient(45deg, #ec4899 0 8px, #fff 8px 16px) border-box; }
+body.theme-candy .lesson.current { background: rgba(236, 72, 153, 0.1); box-shadow: inset 3px 0 0 #ec4899; }
+body.theme-candy h1, body.theme-candy h2 { color: #db2777; }
+
+/* МАСТЕРСКАЯ: заклёпки снизу и предупреждающая полоса у текущего урока */
+body.theme-steel .lesson.current { background: repeating-linear-gradient(135deg, rgba(249, 115, 22, 0.15) 0 10px, transparent 10px 20px); box-shadow: inset 3px 0 0 #f97316; }
+body.theme-steel h1, body.theme-steel h2 { text-transform: uppercase; letter-spacing: 0.06em; color: #fed7aa; }
+
+/* ТЕРМИНАЛ: строка-приглашение у заголовков */
+body.theme-terminal h1::before, body.theme-terminal h2::before { content: "> "; color: #22c55e; }
+body.theme-terminal .lesson.current { background: rgba(74, 222, 128, 0.08); box-shadow: inset 3px 0 0 #4ade80; }
+
+/* ЯГОДНЫЙ СМУЗИ: сочные заголовки */
+body.theme-berry h1, body.theme-berry h2 { background: linear-gradient(90deg, #fb7185, #f472b6, #a78bfa); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+body.theme-berry .lesson.current { background: rgba(244, 114, 182, 0.12); box-shadow: inset 3px 0 0 #f472b6; }
+
+/* ЛАВАНДА: веточка у карточек */
+body.theme-lavender .card::before { content: "🪻"; position: absolute; top: -10px; right: 14px; font-size: 15px; pointer-events: none; transform: rotate(14deg); }
+body.theme-lavender h1, body.theme-lavender h2 { color: #6d28d9; font-family: Georgia, "Times New Roman", serif !important; }
+body.theme-lavender .lesson.current { background: rgba(124, 58, 237, 0.08); box-shadow: inset 3px 0 0 #7c3aed; }
+
+/* ПУСТЫНЯ: кактус и раскалённый текущий урок */
+body.theme-desert .card:first-child::before { content: "🌵"; position: absolute; top: -12px; right: 14px; font-size: 18px; pointer-events: none; }
+body.theme-desert .lesson.current { background: rgba(217, 119, 6, 0.1); box-shadow: inset 3px 0 0 #d97706; }
+
+/* УТРО У МОРЯ: ракушка и волна у текущего урока */
+body.theme-ocean_morning .card:first-child::before { content: "🐚"; position: absolute; top: -12px; right: 14px; font-size: 17px; pointer-events: none; }
+body.theme-ocean_morning .lesson.current { background: rgba(2, 132, 199, 0.08); box-shadow: inset 3px 0 0 #0284c7; }
+body.theme-ocean_morning h1, body.theme-ocean_morning h2 { color: #0369a1; }
+
+/* AMOLED: только тонкий белый акцент, без эффектов */
+body.theme-amoled .lesson.current { box-shadow: inset 2px 0 0 #fff; background: #0a0a0a; }
+
+/* «Экономия» и выключенные анимации: без пульсаций у старых тем */
+body:is(.low, .no-anim) :is(.bellWidget, .lesson.current, h1, h2) { animation: none !important; }

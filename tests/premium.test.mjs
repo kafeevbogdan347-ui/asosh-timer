@@ -28,19 +28,21 @@ ok('extend: потолок', extendPremium(PREMIUM_FOREVER - 1000, 1000, 7) === 
 ok('extend: навсегда остаётся навсегда', extendPremium(PREMIUM_FOREVER, 1000, 7) === PREMIUM_FOREVER);
 
 // VIP-темы
-ok('vip: десять тем', VIP_THEME_IDS.length === 10);
+ok('vip: восемнадцать тем', VIP_THEME_IDS.length === 18);
 ok('vip: без повторов', new Set(VIP_THEME_IDS).size === VIP_THEME_IDS.length);
 ok('vip: без премиума — Тёмная', resolveTheme('midnight_gold', false) === 'dark');
 ok('vip: с премиумом — своя', resolveTheme('midnight_gold', true) === 'midnight_gold');
 ok('vip: обычная тема не трогается', resolveTheme('light', false) === 'light');
 const themesSrc = readFileSync(new URL('../src/data/themes.ts', import.meta.url), 'utf8');
-for (const id of VIP_THEME_IDS) ok('vip-тема существует: ' + id, themesSrc.includes(`id: '${id}'`));
+const packsSrc = readFileSync(new URL('../src/data/themePacks.ts', import.meta.url), 'utf8');
+for (const id of VIP_THEME_IDS) ok('vip-тема существует: ' + id, themesSrc.includes(`id: '${id}'`) || packsSrc.includes(`id: '${id}'`));
 const cssSrc = readFileSync(new URL('../src/themes.css', import.meta.url), 'utf8');
-const fxSrc = readFileSync(new URL('../src/components/PremiumThemeLayer.tsx', import.meta.url), 'utf8');
+const fxSrc = readFileSync(new URL('../src/data/themeFx.ts', import.meta.url), 'utf8');
 const typesSrc = readFileSync(new URL('../src/types.ts', import.meta.url), 'utf8');
 for (const id of VIP_THEME_IDS) {
-  ok('vip-тема: стили ' + id, cssSrc.includes(`body.theme-${id} {`));
-  ok('vip-тема: живой эффект ' + id, fxSrc.includes(`  ${id}: '`));
+  const inPack = packsSrc.includes(`id: '${id}'`);
+  ok('vip-тема: стили ' + id, inPack || cssSrc.includes(`body.theme-${id} {`));
+  ok('vip-тема: живой эффект ' + id, fxSrc.includes(`  ${id}: '`) || (inPack && new RegExp(`id: '${id}'[\\s\\S]*?fx: '`).test(packsSrc)));
   ok('vip-тема: тип ' + id, typesSrc.includes(`| '${id}'`));
 }
 
