@@ -38,6 +38,7 @@ import { MultiplyGame } from '../components/MultiplyGame';
 import { Game2048 } from '../components/Game2048';
 import { MineGame } from '../components/MineGame';
 import { GameLeaderboard } from '../components/GameLeaderboard';
+import { ChampionBoard } from '../components/ChampionBoard';
 import { addGameStats, flushGame, GameId } from '../services/gameBoard';
 import { OnlineDuel } from '../components/OnlineDuel';
 import { AppIcon, LineIcon, AppIconName } from '../components/AppIcon';
@@ -1341,6 +1342,9 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
           </p>
         </div>
       </div>
+
+      {/* Общий зачёт по всем таблицам игр */}
+      <ChampionBoard />
 
       {/* Ежедневный вызов */}
       {(() => {
