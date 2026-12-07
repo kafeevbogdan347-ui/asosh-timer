@@ -93,6 +93,7 @@ import { OnlineScreen } from './screens/OnlineScreen';
 import { startPresence } from './services/online';
 import { pullProfile, pushPublicProfile, fetchPublicProfile } from './services/profileSync';
 import { loadAdmins, onAdminsLoaded, isAdminUid } from './services/admins';
+import { loadPremium, onPremiumLoaded, isMePremium } from './services/premium';
 import { setErrorScreen } from './services/errorLog';
 import { homeworkForTomorrow, homeworkForLesson, reminderText } from './utils/hwReminder';
 import { subscribeFriends } from './services/friends';
@@ -157,6 +158,13 @@ export default function App() {
   useEffect(() => {
     loadAdmins();
     return onAdminsLoaded(() => setAdminsTick((t) => t + 1));
+  }, []);
+
+  // Премиум (asosh_premium): значок, золотой ник и VIP-темы
+  const [, setPremiumTick] = useState(0);
+  useEffect(() => {
+    loadPremium();
+    return onPremiumLoaded(() => setPremiumTick((t) => t + 1));
   }, []);
 
   // Глобальное закрытие доступа к онлайн-функциям приложения и сайту (из Панели разработчика)
