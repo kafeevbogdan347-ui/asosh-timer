@@ -41,6 +41,8 @@ import { GameLeaderboard } from '../components/GameLeaderboard';
 import { addGameStats, flushGame, GameId } from '../services/gameBoard';
 import { OnlineDuel } from '../components/OnlineDuel';
 import { AppIcon, LineIcon, AppIconName } from '../components/AppIcon';
+import { pickAiMove, TttLevel } from '../utils/tttAi';
+import { addDailySeconds, dailyStatus } from '../services/dailyChallenge';
 
 interface GamesScreenProps {
   lang: LanguageType;
@@ -68,6 +70,21 @@ type ActiveGameId =
   | 'mult'
   | 'g2048';
 
+const GAME_LIST: { id: ActiveGameId; icon: AppIconName; label: string }[] = [
+  { id: 'mine', icon: 'pickaxe', label: 'Шахта' },
+  { id: 'runner', icon: 'runner', label: 'Беги!' },
+  { id: 'mult', icon: 'multiply', label: 'Таблица' },
+  { id: 'g2048', icon: 'tiles', label: '2048' },
+  { id: 'duel', icon: 'swords', label: 'Дуэль' },
+  { id: 'snake', icon: 'snake', label: 'Змейка' },
+  { id: 'flappy', icon: 'rocket', label: 'Флаппи' },
+  { id: 'plane', icon: 'plane', label: 'Самолётик' },
+  { id: 'math', icon: 'brain', label: 'Спринт' },
+  { id: 'tictactoe', icon: 'tictactoe', label: 'Крестики' },
+  { id: 'memory', icon: 'cards', label: 'Память' },
+  { id: 'reaction', icon: 'zap', label: 'Реакция' },
+];
+
 export const GamesScreen: React.FC<GamesScreenProps> = ({
   lang,
   soundProfile,
@@ -79,7 +96,39 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
   hasAccount = false,
   onOpenAccount,
 }) => {
-  const [activeGame, setActiveGame] = useState<ActiveGameId>('mine');
+  const [activeGame, setActiveGame] = useState<ActiveGameId>(() => {
+    const last = localStorage.getItem('asosh_games_last') as ActiveGameId | null;
+    return last && GAME_LIST.some((g) => g.id === last) ? last : 'mine';
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('asosh_games_last', activeGame);
+    } catch {
+      // не запомнится — не страшно
+    }
+  }, [activeGame]);
+  const [favGames, setFavGames] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem('asosh_games_fav') || '[]');
+      return Array.isArray(v) ? v.filter((x) => GAME_LIST.some((g) => g.id === x)) : [];
+    } catch {
+      return [];
+    }
+  });
+  const toggleFav = (id: string) => {
+    setFavGames((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      try {
+        localStorage.setItem('asosh_games_fav', JSON.stringify(next));
+      } catch {
+        // нет места
+      }
+      return next;
+    });
+    playSound('click', soundProfile);
+  };
+  const [gameQuery, setGameQuery] = useState('');
+  const [daily, setDaily] = useState(() => dailyStatus());
 
   // Лидерборд: считаем, сколько секунд реально играли в открытую игру (было касание или клавиша
   // за последние 30 с), и раз в минуту, при смене игры и при выходе отправляем в таблицу этой игры
@@ -100,7 +149,15 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
       flushGame(game, boardCtx.current.cls, boardCtx.current.hasAccount);
     };
     const tick = setInterval(() => {
-      if (document.visibilityState === 'visible' && Date.now() - lastInput < 30000) acc++;
+      if (document.visibilityState === 'visible' && Date.now() - lastInput < 30000) {
+        acc++;
+        const justDone = addDailySeconds(game, 1);
+        if (acc % 5 === 0 || justDone) setDaily(dailyStatus());
+        if (justDone) {
+          playSound('victory', soundProfile);
+          onShowToast('Ежедневный вызов выполнен! 🔥');
+        }
+      }
     }, 1000);
     const send = setInterval(flush, 60000);
     flush(); // заодно отправим рекорд и то, что накопилось без сети
@@ -480,6 +537,10 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
   const [tttBoard, setTttBoard] = useState<string[]>(Array(9).fill(''));
   const [tttTurn, setTttTurn] = useState<'X' | 'O'>('X');
   const [tttMode, setTttMode] = useState<'pvp' | 'ai'>('ai');
+  const [tttLevel, setTttLevel] = useState<TttLevel>(() => {
+    const v = localStorage.getItem('asosh_ttt_level');
+    return v === 'easy' || v === 'hard' ? v : 'normal';
+  });
   const [tttWinner, setTttWinner] = useState<string | null>(null);
   const [tttScore, setTttScore] = useState<{ x: number; o: number; draws: number }>({ x: 0, o: 0, draws: 0 });
   const tttTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -530,44 +591,11 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
   };
 
   const makeAiMove = (b: string[]) => {
-    // 1. Try to win
-    for (let i = 0; i < 9; i++) {
-      if (!b[i]) {
-        const copy = [...b];
-        copy[i] = 'O';
-        if (checkWinner(copy) === 'O') {
-          finalizeAiMove(copy, i);
-          return;
-        }
-      }
-    }
-    // 2. Block player X
-    for (let i = 0; i < 9; i++) {
-      if (!b[i]) {
-        const copy = [...b];
-        copy[i] = 'X';
-        if (checkWinner(copy) === 'X') {
-          copy[i] = 'O';
-          finalizeAiMove(copy, i);
-          return;
-        }
-      }
-    }
-    // 3. Take Center
-    if (!b[4]) {
-      const copy = [...b];
-      copy[4] = 'O';
-      finalizeAiMove(copy, 4);
-      return;
-    }
-    // 4. Random available
-    const available = b.map((val, idx) => (val === '' ? idx : null)).filter((v) => v !== null) as number[];
-    if (available.length > 0) {
-      const pick = available[Math.floor(Math.random() * available.length)];
-      const copy = [...b];
-      copy[pick] = 'O';
-      finalizeAiMove(copy, pick);
-    }
+    const pick = pickAiMove(b, tttLevel);
+    if (pick < 0) return;
+    const copy = [...b];
+    copy[pick] = 'O';
+    finalizeAiMove(copy, pick);
   };
 
   const finalizeAiMove = (board: string[], idx: number) => {
@@ -1314,41 +1342,72 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
         </div>
       </div>
 
-      {/* Game Selector Tabs */}
-      <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1 bg-slate-950/80 p-1.5 rounded-2xl border border-white/10">
-        {(
-          [
-            { id: 'mine', icon: 'pickaxe', label: 'Шахта' },
-            { id: 'runner', icon: 'runner', label: 'Беги!' },
-            { id: 'mult', icon: 'multiply', label: 'Таблица' },
-            { id: 'g2048', icon: 'tiles', label: '2048' },
-            { id: 'duel', icon: 'swords', label: 'Дуэль' },
-            { id: 'snake', icon: 'snake', label: 'Змейка' },
-            { id: 'flappy', icon: 'rocket', label: 'Флаппи' },
-            { id: 'plane', icon: 'plane', label: 'Самолётик' },
-            { id: 'math', icon: 'brain', label: 'Спринт' },
-            { id: 'tictactoe', icon: 'tictactoe', label: 'Крестики' },
-            { id: 'memory', icon: 'cards', label: 'Память' },
-            { id: 'reaction', icon: 'zap', label: 'Реакция' },
-          ] as { id: ActiveGameId; icon: AppIconName; label: string }[]
-        ).map((g) => (
+      {/* Ежедневный вызов */}
+      {(() => {
+        const g = GAME_LIST.find((x) => x.id === daily.game);
+        const pct = Math.min(100, Math.round((daily.sec / daily.target) * 100));
+        return (
           <button
-            key={g.id}
             type="button"
             onClick={() => {
-              setActiveGame(g.id);
+              setActiveGame(daily.game as ActiveGameId);
               playSound('click', soundProfile);
             }}
-            className={`py-2 px-1 text-[11px] font-bold rounded-xl transition-all flex flex-col items-center gap-0.5 ${
-              activeGame === g.id
-                ? 'bg-cyan-500 text-slate-950 font-extrabold shadow-md'
-                : 'text-white/70 hover:text-white hover:bg-white/5'
-            }`}
+            className="w-full text-left p-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 space-y-1.5"
           >
-            <LineIcon name={g.icon} size={20} />
-            <span className="truncate max-w-full">{g.label}</span>
+            <div className="flex justify-between items-center text-xs font-black">
+              <span className="text-amber-300">🔥 Вызов дня: {g?.label} · {Math.round(daily.target / 60)} мин</span>
+              <span className="text-white/70">{daily.done ? '✅ Выполнено' : `${Math.floor(daily.sec / 60)}:${String(daily.sec % 60).padStart(2, '0')}`}</span>
+            </div>
+            <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div className="h-full bg-amber-400 transition-all" style={{ width: `${daily.done ? 100 : pct}%` }} />
+            </div>
+            <div className="text-[10px] text-white/60 font-bold">Серия: {daily.streak} {daily.streak === 1 ? 'день' : 'дн.'} подряд</div>
           </button>
-        ))}
+        );
+      })()}
+
+      {/* Поиск и избранное */}
+      <input
+        type="search"
+        value={gameQuery}
+        onChange={(e) => setGameQuery(e.target.value)}
+        placeholder="Найти игру…"
+        className="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-xs text-white placeholder:text-white/40"
+      />
+
+      {/* Game Selector Tabs */}
+      <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1 bg-slate-950/80 p-1.5 rounded-2xl border border-white/10">
+        {[...GAME_LIST]
+          .filter((g) => g.label.toLowerCase().includes(gameQuery.trim().toLowerCase()))
+          .sort((a, b) => Number(favGames.includes(b.id)) - Number(favGames.includes(a.id)))
+          .map((g) => (
+            <div key={g.id} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveGame(g.id);
+                  playSound('click', soundProfile);
+                }}
+                className={`w-full py-2 px-1 text-[11px] font-bold rounded-xl transition-all flex flex-col items-center gap-0.5 ${
+                  activeGame === g.id
+                    ? 'bg-cyan-500 text-slate-950 font-extrabold shadow-md'
+                    : 'text-white/70 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <LineIcon name={g.icon} size={20} />
+                <span className="truncate max-w-full">{g.label}</span>
+              </button>
+              <button
+                type="button"
+                aria-label={favGames.includes(g.id) ? 'Убрать из избранного' : 'В избранное'}
+                onClick={() => toggleFav(g.id)}
+                className="absolute top-0 right-0.5 text-[11px] leading-none p-0.5"
+              >
+                {favGames.includes(g.id) ? '⭐' : '☆'}
+              </button>
+            </div>
+          ))}
       </div>
 
       {activeGame === 'mine' && (
@@ -1655,6 +1714,31 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
             </div>
           </div>
 
+          {tttMode === 'ai' && (
+            <div className="flex justify-center gap-1 text-[11px] font-bold">
+              {([['easy', 'Лёгкий'], ['normal', 'Средний'], ['hard', 'Непобедимый']] as [TttLevel, string][]).map(([lv, name]) => (
+                <button
+                  key={lv}
+                  type="button"
+                  className={`px-2.5 py-1 rounded-lg border ${
+                    tttLevel === lv ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-white/5 text-white/60 border-white/10'
+                  }`}
+                  onClick={() => {
+                    setTttLevel(lv);
+                    try {
+                      localStorage.setItem('asosh_ttt_level', lv);
+                    } catch {
+                      // не запомнится
+                    }
+                    resetTttBoard();
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="flex justify-around items-center text-xs font-mono font-bold bg-white/5 p-2 rounded-xl border border-white/10">
             <span className="text-cyan-400">X: {tttScore.x}</span>
             <span className="text-white/60">Ничьи: {tttScore.draws}</span>
@@ -1879,7 +1963,10 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
 
           {reflexHistory.length > 0 && (
             <div className="pt-2 text-left bg-white/5 p-3 rounded-2xl border border-white/10 text-xs">
-              <b className="text-white/80 block mb-1">История последних попыток:</b>
+              <b className="text-white/80 block mb-1">
+                История последних попыток · среднее {Math.round(reflexHistory.reduce((a, c) => a + c, 0) / reflexHistory.length)} ms
+                · лучшая {Math.min(...reflexHistory)} ms
+              </b>
               <div className="flex gap-2 font-mono text-cyan-300">
                 {reflexHistory.map((h, i) => (
                   <span key={i} className="bg-slate-950 px-2 py-1 rounded-lg border border-white/10">
