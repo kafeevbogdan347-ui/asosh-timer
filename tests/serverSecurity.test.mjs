@@ -1,6 +1,6 @@
 // Защита сервера Асошика (v16.30.2). Запуск: npm test
 import { readFileSync } from 'node:fs';
-import { sanitizeSvg, isAllowedOrigin, rateLimit, resetRateLimits, clampStreamBody, ALLOWED_TOOLS, SERVER_GUARD, bearerToken, cleanLangName, dayKeyEkb, dailyAllow, resetDaily, fetchUserStatus, DAILY_LIMIT_FREE, DAILY_LIMIT_PREMIUM } from '../serverSecurity.ts';
+import { sanitizeSvg, isAllowedOrigin, rateLimit, resetRateLimits, clampStreamBody, ALLOWED_TOOLS, SERVER_GUARD, bearerToken, cleanLangName, dayKeyEkb, dailyAllow, resetDaily, fetchUserStatus, isPremiumNow, DAILY_LIMIT_FREE, DAILY_LIMIT_PREMIUM } from '../serverSecurity.ts';
 
 let failed = 0;
 const ok = (name, cond, extra = '') => {
@@ -89,6 +89,7 @@ for (const n of names) ok('инструмент разрешён на серве
 
 // --- Дневной лимит Асошика (премиум) ---
 ok('лимиты', DAILY_LIMIT_FREE === 100 && DAILY_LIMIT_PREMIUM === 500);
+ok('премиум идёт, пока срок впереди', isPremiumNow(2000, 1000) && !isPremiumNow(1000, 1000) && !isPremiumNow(null, 1000) && !isPremiumNow(NaN, 1000));
 ok('день ЕКБ: 18:59:59 UTC ещё старый', dayKeyEkb(Date.UTC(2026, 11, 6, 18, 59, 59)) === '2026-12-06');
 ok('день ЕКБ: 19:00 UTC уже новый', dayKeyEkb(Date.UTC(2026, 11, 6, 19, 0, 0)) === '2026-12-07');
 {
