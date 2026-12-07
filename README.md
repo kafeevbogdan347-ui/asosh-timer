@@ -28,6 +28,13 @@ npm run dev            # http://localhost:3000
 
 Локальный запуск: `npm run build && cd desktop && npm install && npm start`.
 
+## АСОШ Премиум (v17.14)
+
+- **Запись** `asosh_premium/<uid> = <срок в мс>`: читают все вошедшие, пишет только uid из `asosh_admins` (правила + `tests/premium.rules.test.mjs`). «Навсегда» = `4102444800000` (1 января 2100). Продление: `max(сейчас, срок) + 7 дней` — `src/utils/premium.ts`.
+- **Приложение**: подписка `src/services/premium.ts` (как `admins.ts`), значок ⭐ в `profileBadges.ts`, классы `.premium-nick` / `.premium-ring` в `index.css`, VIP-темы `VIP_THEME_IDS` + `resolveTheme` (без премиума — «Тёмная»), экран `src/screens/PremiumScreen.tsx` (из профиля).
+- **Сервер Асошика**: `/api/assistant/stream` — 100 сообщений в день, 500 с премиумом, админам без лимита; день по UTC+5. Статус читается из базы токеном пользователя (кеш 60 с), нужна `VITE_FIREBASE_DATABASE_URL` (или `FIREBASE_DATABASE_URL`). База недоступна — лимит 100.
+- **Выдача**: `/premium/` — вторая страница сборки (`premium/`), вход админа логином приложения, «+7 дней», «Навсегда», «Снять».
+
 ## Асошик: чаты и долгая память (v17.13)
 
 - **Несколько чатов** — `src/services/assistantStore.ts`: `localStorage['asosh_assistant_chats']` = `[{ id, title, titleCustom?, created, updated, messages, summary, summarizedUntil? }]`, текущий — `asosh_assistant_active_chat`. Чат создаётся с первым сообщением, название берётся из первого вопроса. До 30 чатов по 60 сообщений; если место в браузере кончается, из старых чатов сначала убираются нарисованные картинки, потом сами старые чаты. История одного диалога из прошлых версий (`asosh_assistant_history` + `_summary`) при первом запуске переносится в первый чат.

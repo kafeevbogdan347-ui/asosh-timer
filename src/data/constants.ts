@@ -1,5 +1,5 @@
 // Версия приложения: одна на всё приложение
-export const APP_VERSION = 'v17.13';
+export const APP_VERSION = 'v17.14';
 
 import { FormulaCard, ChemicalElement, ThemeType } from '../types';
 
