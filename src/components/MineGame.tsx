@@ -285,6 +285,8 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, save, onSave, soundProfile
   const [paused, setPaused] = useState(!isTouch());
   const [menu, setMenu] = useState(false);
   const [craft, setCraft] = useState(false);
+  const craftOpenRef = useRef(false);
+  craftOpenRef.current = craft;
   const [dead, setDead] = useState(false);
   const [hurt, setHurt] = useState(0);
   const [error, setError] = useState('');
@@ -338,6 +340,7 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, save, onSave, soundProfile
   // Запуск движка (three.js грузится отдельно, только когда открыли игру)
   useEffect(() => {
     let cancelled = false;
+    let cleanupLost = () => {};
     const root = rootRef.current;
     if (root) {
       const req = root.requestFullscreen?.bind(root) as ((o?: FullscreenOptions) => Promise<void>) | undefined;
@@ -363,13 +366,44 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, save, onSave, soundProfile
           else if (kind === 'craft') playSound('levelup', p);
           else if (kind === 'deny') playTone(130, 0.08, 0.03, 0, p);
         };
+        // Если iPhone отобрал WebGL и не вернул его, перезапускаем мир из сохранения.
+        // Раньше в этом случае экран оставался чёрным, а работал только интерфейс.
+        let lostTimer: ReturnType<typeof setTimeout> | null = null;
+        let reboots = 0;
+        const clearLost = () => {
+          if (lostTimer) clearTimeout(lostTimer);
+          lostTimer = null;
+        };
+        cleanupLost = clearLost;
+        const reboot = () => {
+          lostTimer = null;
+          const old = engineRef.current;
+          if (cancelled || !old) return;
+          if (reboots >= 3) {
+            setError('Телефону не хватает видеопамяти. Выйди из игры и выбери графику «Низкая».');
+            return;
+          }
+          reboots++;
+          const s = old.getSave();
+          cbRef.current.onSave(s);
+          old.destroy();
+          engineRef.current = null;
+          boot(s);
+        };
+        const boot = (bootSave: typeof save) => {
+        if (cancelled || !canvasBox.current) return;
         try {
           const eng = new MineEngine(canvasBox.current, {
             seed: Math.floor(Math.random() * 1e9),
             touch,
             quality,
-            save,
+            save: bootSave,
             cb: {
+              onContextLost: () => {
+                clearLost();
+                lostTimer = setTimeout(reboot, 1500);
+              },
+              onContextRestored: clearLost,
               onCraftKey: () => openCraftRef.current(),
               onHud: setHud,
               onOre: (block) => {
@@ -395,15 +429,20 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, save, onSave, soundProfile
           });
           engineRef.current = eng;
           if (import.meta.env.DEV) (window as unknown as { __mine?: MineEngine }).__mine = eng;
+          // после перезапуска игра продолжается с того же места, если открыт крафт — остаётся на паузе
+          if (craftOpenRef.current) eng.pause(true);
           eng.start();
         } catch (e) {
           console.warn('mine engine:', e);
           setError('Не получилось запустить 3D. Возможно, браузер не поддерживает WebGL. Попробуй графику «Низкая».');
         }
+        };
+        boot(save);
       })
       .catch(() => setError('Не загрузилась игра. Проверь интернет и попробуй ещё раз.'));
     return () => {
       cancelled = true;
+      cleanupLost();
       const eng = engineRef.current;
       if (eng) {
         cbRef.current.onRunEnd(eng.getRun().ores);
@@ -726,7 +765,7 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, save, onSave, soundProfile
       {/* пауза и меню */}
       {showMenu && (
         <div
-          className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          className="absolute inset-0 flex items-center justify-center bg-black/65"
           onPointerDown={() => {
             if (!touch) engineRef.current?.requestLock();
           }}
@@ -768,7 +807,7 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, save, onSave, soundProfile
 
       {/* крафт кирок */}
       {craft && !dead && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/65 backdrop-blur-sm p-3" onPointerDown={(e) => e.stopPropagation()}>
+        <div className="absolute inset-0 flex items-center justify-center bg-black/70 p-3" onPointerDown={(e) => e.stopPropagation()}>
           <Glass className="p-4 w-[min(560px,94vw)] max-h-[92dvh] overflow-y-auto space-y-3">
             <div className="flex items-center justify-between">
               <div className="text-lg font-black">🛠 Крафт кирок</div>

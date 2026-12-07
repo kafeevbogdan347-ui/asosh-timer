@@ -57,6 +57,9 @@ export interface MineCallbacks {
   onPauseChange: (paused: boolean) => void;
   onSound: (kind: 'dig' | 'break' | 'pickup' | 'hit' | 'kill' | 'hurt' | 'place' | 'jump' | 'craft' | 'deny') => void;
   onCraftKey?: () => void; // нажали E — открыть крафт
+  // iPhone отбирает WebGL при нехватке видеопамяти: без восстановления мир становится чёрным
+  onContextLost?: () => void;
+  onContextRestored?: () => void;
 }
 
 type MobKind = 'slime' | 'brute';
@@ -563,6 +566,12 @@ export class MineEngine {
     this.atlas.dispose();
     this.composer?.dispose();
     this.renderer.dispose();
+    // Сразу отдаём WebGL-контекст: iPhone держит их мало, и старые мешают новому запуску
+    try {
+      this.renderer.forceContextLoss();
+    } catch {
+      // уже потерян
+    }
     this.renderer.domElement.remove();
   }
   start() {
@@ -843,6 +852,9 @@ export class MineEngine {
       t.addEventListener(type, fn as EventListener, opt);
       this.cleanup.push(() => t.removeEventListener(type, fn as EventListener, opt));
     };
+    // three.js сам вызывает preventDefault, чтобы браузер мог вернуть контекст
+    on(canvas, 'webglcontextlost', () => this.cb.onContextLost?.());
+    on(canvas, 'webglcontextrestored', () => this.cb.onContextRestored?.());
     on(window, 'keydown', (e: KeyboardEvent) => {
       if (this.touch) return;
       this.keys.add(e.code);
