@@ -2397,7 +2397,11 @@ export default function App() {
 
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[10000] bg-slate-900/95 border border-cyan-400 text-white font-black text-xs px-4 py-2.5 rounded-2xl shadow-2xl backdrop-blur-md animate-bounce">
+        // Внизу, над меню: сверху её закрывает Dynamic Island / вырез камеры на iPhone
+        <div
+          className="fixed left-1/2 -translate-x-1/2 z-[10000] bg-slate-900/95 border border-cyan-400 text-white font-black text-xs px-4 py-2.5 rounded-2xl shadow-2xl backdrop-blur-md animate-bounce text-center w-max max-w-[calc(100vw-24px)] pointer-events-none"
+          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 96px)' }}
+        >
           {toastMsg}
         </div>
       )}
