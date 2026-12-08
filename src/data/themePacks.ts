@@ -44,8 +44,9 @@ export interface PackTheme {
 const SERIF = 'Georgia, "Times New Roman", serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace';
 const HAND = '"Segoe Print", "Bradley Hand", "Comic Sans MS", "Chalkboard SE", cursive';
-const ROUND = '"Nunito", "Varela Round", system-ui, sans-serif';
-const BOLD = '"Arial Black", "Helvetica Neue", system-ui, sans-serif';
+// «ASOSH Display» — фирменный шрифт (src/index.css): стоит первым там, где у темы нет своего «характера»
+const ROUND = '"ASOSH Display", "Nunito", "Varela Round", system-ui, sans-serif';
+const BOLD = '"ASOSH Display", "Arial Black", "Helvetica Neue", system-ui, sans-serif';
 
 /** Текст с переливом: градиент по буквам */
 const gradText = (g: string, anim = true) =>
@@ -79,10 +80,21 @@ export const PACKS: PackTheme[] = [
     bg: 'repeating-linear-gradient(0deg,rgba(252,238,10,.03) 0 1px,transparent 1px 4px), radial-gradient(ellipse at 100% 0%,rgba(0,240,255,.2),transparent 45%), radial-gradient(ellipse at 0% 100%,rgba(255,0,60,.22),transparent 45%), #0b0b0d',
     base: '#0b0b0d', card: 'rgba(20,20,24,.85)', line: 'rgba(252,238,10,.55)', txt: '#f5f5f5', muted: '#c9c9a3', accent: '#fcee0a',
     btn: '#fcee0a', btnInk: '#0b0b0d', radius: 0, btnRadius: 0, num: 'square', font: BOLD, fx: 'glitch',
-    heading: 'text-transform: uppercase; letter-spacing: .06em; text-shadow: 2px 0 #ff003c, -2px 0 #00f0ff; animation: cpGlitch 4s steps(1) infinite;',
-    extra: `& .card { clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); border-left: 3px solid #fcee0a; }
+    // сдвиг цветов считается в em: на мелких заголовках он еле заметен, на крупных — заметный глитч
+    heading: 'text-transform: uppercase; letter-spacing: .08em; text-shadow: .035em 0 rgba(255,0,60,.8), -.035em 0 rgba(0,240,255,.8);',
+    extra: `& h2 { color: #fcee0a; }
+& h1 { animation: cpGlitch 5s steps(1) infinite; }
+& .card { clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); border-left: 3px solid #fcee0a; }
+& .card.screen-enter { border-left-width: 1px; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); }
 & .btn { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); text-transform: uppercase; letter-spacing: .05em; }
-@keyframes cpGlitch { 0%,92%,100% { text-shadow: 2px 0 #ff003c, -2px 0 #00f0ff; transform: none; } 93% { text-shadow: -3px 0 #ff003c, 3px 0 #00f0ff; transform: translateX(2px); } 96% { text-shadow: 3px 1px #ff003c, -3px -1px #00f0ff; transform: translateX(-2px); } }`,
+& :is(.cleanNext, .bellWidget, .glass-tile, .asoshik-header) { border-radius: 0 !important; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+& .glass-tile { border-color: rgba(252,238,10,.3) !important; background: rgba(252,238,10,.035) !important; box-shadow: none !important; }
+& .glass-tile:hover, & .glass-tile:active { background: rgba(252,238,10,.1) !important; border-color: #fcee0a !important; }
+& .glass-tile > span:last-child, & .nav-bar button { text-transform: uppercase; letter-spacing: .05em; }
+& .cleanNext .rounded-full { border-radius: 0 !important; }
+& .card :is(button, div, section).rounded-xl, & .card :is(button, div, section).rounded-2xl, & .card :is(button, div, section).rounded-3xl { border-radius: 0 !important; }
+& .cleanNext, & .bellWidget { border-left: 3px solid #fcee0a; }
+@keyframes cpGlitch { 0%,92%,100% { text-shadow: .035em 0 rgba(255,0,60,.8), -.035em 0 rgba(0,240,255,.8); transform: none; } 93% { text-shadow: -.07em 0 #ff003c, .07em 0 #00f0ff; transform: translateX(2px); } 96% { text-shadow: .07em .02em #ff003c, -.07em -.02em #00f0ff; transform: translateX(-2px); } }`,
   },
   {
     id: 'galaxy',

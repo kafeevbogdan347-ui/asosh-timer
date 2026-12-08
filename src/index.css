@@ -50,7 +50,13 @@ h1, h2, h3,
 h1 *, h2 *, h3 *,
 .font-asosh, .font-asosh *,
 .tabular-nums.font-black,
-.font-mono.tabular-nums {
+.font-mono.tabular-nums,
+.font-black,
+.glass-tile > span,
+.nav-bar button,
+.btn,
+.bellWidget,
+.cleanNext {
   font-family: var(--font-asosh);
   font-synthesis: none;
 }
