@@ -174,21 +174,33 @@ function patchDialogs() {
 const translateLines = (msg?: string) => (msg ?? '').split('\n').map((l) => translate(l)).join('\n');
 
 // Даты («вторник, 10 ноября») экраны пишут по-русски — подставляем язык интерфейса.
-// Башкирского нет в браузерах, для него остаётся русский формат.
+// Башкирского нет в браузерах: для него берём русскую дату и заменяем в ней названия месяцев и дней.
 const DATE_LOCALE: Record<string, string> = { tj: 'tg', kk: 'kk', uz: 'uz-Latn', ky: 'ky', be: 'be', hy: 'hy', az: 'az-Latn' };
+const BA_DATE_WORDS: [string, string][] = [
+  ['понедельник', 'дүшәмбе'], ['вторник', 'шишәмбе'], ['среда', 'шаршамбы'], ['четверг', 'кесаҙна'], ['пятница', 'йома'], ['суббота', 'шәмбе'], ['воскресенье', 'йәкшәмбе'],
+  ['пн', 'дш'], ['вт', 'шш'], ['ср', 'шр'], ['чт', 'кс'], ['пт', 'йм'], ['сб', 'шб'], ['вс', 'йш'],
+  ['января', 'ғинуар'], ['февраля', 'февраль'], ['марта', 'март'], ['апреля', 'апрель'], ['мая', 'май'], ['июня', 'июнь'], ['июля', 'июль'], ['августа', 'август'], ['сентября', 'сентябрь'], ['октября', 'октябрь'], ['ноября', 'ноябрь'], ['декабря', 'декабрь'],
+  ['январь', 'ғинуар'], ['февраль', 'февраль'], ['март', 'март'], ['апрель', 'апрель'], ['май', 'май'], ['июнь', 'июнь'], ['июль', 'июль'], ['август', 'август'], ['сентябрь', 'сентябрь'], ['октябрь', 'октябрь'], ['ноябрь', 'ноябрь'], ['декабрь', 'декабрь'],
+  ['янв', 'ғин'], ['февр', 'фев'], ['мар', 'мар'], ['апр', 'апр'], ['июн', 'июн'], ['июл', 'июл'], ['авг', 'авг'], ['сент', 'сен'], ['окт', 'окт'], ['нояб', 'ноя'], ['дек', 'дек'],
+];
+const BA_DATE_RE = new RegExp('(?<![А-Яа-яЁё])(' + BA_DATE_WORDS.map(([ru]) => ru).join('|') + ')(?![А-Яа-яЁё])', 'g');
+const BA_DATE_MAP = new Map(BA_DATE_WORDS);
+const baDate = (s: string) => s.replace(BA_DATE_RE, (w) => BA_DATE_MAP.get(w) ?? w).replace(/(\d{4}) г\./, '$1 й.');
 let dateLocale: string | null = null;
 let datesPatched = false;
 function patchDates() {
   if (datesPatched) return;
   datesPatched = true;
-  const fix = (loc?: Intl.LocalesArgument) => (dateLocale && (loc === undefined || (typeof loc === 'string' && loc.startsWith('ru'))) ? dateLocale : loc);
+  const isRu = (loc?: Intl.LocalesArgument) => loc === undefined || (typeof loc === 'string' && loc.startsWith('ru'));
+  const fix = (loc?: Intl.LocalesArgument) => (dateLocale && isRu(loc) ? dateLocale : loc);
+  const post = (loc: Intl.LocalesArgument | undefined, text: string) => (wanted === 'ba' && isRu(loc) ? baDate(text) : text);
   const proto = Date.prototype;
   const { toLocaleDateString, toLocaleString, toLocaleTimeString } = proto;
   proto.toLocaleDateString = function (loc?: Intl.LocalesArgument, opt?: Intl.DateTimeFormatOptions) {
-    return toLocaleDateString.call(this, fix(loc), opt);
+    return post(loc, toLocaleDateString.call(this, fix(loc), opt));
   };
   proto.toLocaleString = function (loc?: Intl.LocalesArgument, opt?: Intl.DateTimeFormatOptions) {
-    return toLocaleString.call(this, fix(loc), opt);
+    return post(loc, toLocaleString.call(this, fix(loc), opt));
   };
   proto.toLocaleTimeString = function (loc?: Intl.LocalesArgument, opt?: Intl.DateTimeFormatOptions) {
     return toLocaleTimeString.call(this, fix(loc), opt);
