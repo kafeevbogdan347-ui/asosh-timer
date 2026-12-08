@@ -19,9 +19,9 @@ import {
   shortenBells,
   SHORT_LESSON_MIN,
   SPLASHES_RU,
-  SPLASHES_BA,
   SPLASHES_TEACHER,
   THEME_SPLASHES,
+  DATED_SPLASHES,
   MOTIVATORS_RU,
   MOTIVATORS_BA,
   SCHOOL_QUARTERS,
@@ -803,13 +803,15 @@ export default function App() {
       setCurrentSplash(SPLASHES_TEACHER[Math.floor(Math.random() * SPLASHES_TEACHER.length)]);
       return;
     }
-    if (lang === 'ba') {
-      setCurrentSplash(SPLASHES_BA[Math.floor(Math.random() * SPLASHES_BA.length)]);
-      return;
-    }
     const themePool = THEME_SPLASHES[effectiveTheme];
     if (themePool && themePool.length > 0 && Math.random() < 0.65) {
       setCurrentSplash(themePool[Math.floor(Math.random() * themePool.length)]);
+      return;
+    }
+    const now = new Date();
+    const datedPool = DATED_SPLASHES.filter((x) => x.when(now)).flatMap((x) => x.texts);
+    if (datedPool.length > 0 && Math.random() < 0.4) {
+      setCurrentSplash(datedPool[Math.floor(Math.random() * datedPool.length)]);
       return;
     }
     setCurrentSplash(SPLASHES_RU[Math.floor(Math.random() * SPLASHES_RU.length)]);
