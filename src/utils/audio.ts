@@ -192,207 +192,87 @@ export function playBellSimulatorSound(kind: 'classic' | 'melodic' | 'digital' |
   }
 }
 
-// ===== Профиль '5' «АСОШ»: мягкие звуки в духе iPhone =====
-// Маримба и стекло: короткие, тихие, округлые, с лёгким эхом.
+// ===== Профиль '5' «АСОШ»: свои записанные звуки =====
+// Это не генератор: каждый звук заранее записан в файл public/sounds/asosh/*.mp3
+// (как он сделан — scripts/sounds/build_sounds.py). Здесь файлы только проигрываются.
+// Файлы загружаются один раз и держатся в памяти, чтобы звук шёл без задержки;
+// пока файл не загрузился, он играется обычным <audio>.
 
-let asoshBus: GainNode | null = null;
+type AsoshSound = Parameters<typeof playSound>[0];
 
-// общий выход с маленьким «комнатным» эхом
-function getBus(ctx: AudioContext): AudioNode {
-  if (asoshBus) return asoshBus;
-  const bus = ctx.createGain();
-  bus.connect(ctx.destination);
-  try {
-    const len = Math.floor(ctx.sampleRate * 0.7);
-    const ir = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const d = ir.getChannelData(ch);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-    }
-    const verb = ctx.createConvolver();
-    verb.buffer = ir;
-    const wet = ctx.createGain();
-    wet.gain.value = 0.18;
-    bus.connect(verb);
-    verb.connect(wet);
-    wet.connect(ctx.destination);
-  } catch {
-    // без эха тоже работает
-  }
-  asoshBus = bus;
-  return bus;
-}
+const ASOSH_SOUNDS: AsoshSound[] = [
+  'click', 'nav', 'settings', 'flip', 'coin', 'star', 'combo',
+  'warn', 'bell', 'pomodoro', 'levelup', 'victory', 'gameover', 'buzzer',
+];
 
-interface VoiceOpts {
-  freq: number;
-  start?: number;
-  dur?: number;
-  gain?: number;
-  // множители частоты и громкость обертонов
-  partials?: [number, number][];
-  // частота, к которой скользит тон
-  glideTo?: number;
-  attack?: number;
-  cutoff?: number;
-}
+export const asoshSoundUrl = (name: AsoshSound) => `${import.meta.env.BASE_URL || '/'}sounds/asosh/${name}.mp3`;
 
-function voice(o: VoiceOpts) {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  try {
-    const { freq, start = 0, dur = 0.12, gain = 0.04, partials = [[1, 1]], glideTo, attack = 0.003, cutoff = 8000 } = o;
-    const now = ctx.currentTime + start;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = cutoff;
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(0, now);
-    master.gain.linearRampToValueAtTime(gain, now + attack);
-    master.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    filter.connect(master);
-    master.connect(getBus(ctx));
-    partials.forEach(([mul, amp], i) => {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq * mul, now);
-      if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo * mul, now + dur * 0.7);
-      // верхние обертоны гаснут быстрее — так звучит дерево и стекло
-      g.gain.setValueAtTime(amp, now);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.02, dur / (1 + i * 3)));
-      osc.connect(g);
-      g.connect(filter);
-      osc.start(now);
-      osc.stop(now + dur + 0.05);
+const asoshBuffers = new Map<AsoshSound, AudioBuffer>();
+const asoshLoading = new Map<AsoshSound, Promise<void>>();
+
+function loadAsoshSound(name: AsoshSound): Promise<void> {
+  const ready = asoshLoading.get(name);
+  if (ready) return ready;
+  const job = (async () => {
+    const ctx = getAudioContext();
+    if (!ctx || typeof fetch !== 'function') return;
+    const res = await fetch(asoshSoundUrl(name));
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.arrayBuffer();
+    // старый Safari знает только вариант с колбэками
+    const buf = await new Promise<AudioBuffer>((resolve, reject) => {
+      const p = ctx.decodeAudioData(data, resolve, reject);
+      if (p && typeof p.then === 'function') p.then(resolve, reject);
     });
-  } catch {
-    // Ignore audio error
-  }
+    asoshBuffers.set(name, buf);
+  })().catch(() => {
+    asoshLoading.delete(name); // попробуем ещё раз при следующем звуке
+  });
+  asoshLoading.set(name, job);
+  return job;
 }
 
-// короткий шумовой «тик», как клавиатура телефона
-function tick(start = 0, gain = 0.05, center = 3200, dur = 0.018) {
-  const ctx = getAudioContext();
-  if (!ctx) return;
+/** Заранее загрузить все звуки АСОШ (вызывается при выборе профиля и первом звуке). */
+export function preloadAsoshSounds() {
+  ASOSH_SOUNDS.forEach((n) => void loadAsoshSound(n));
+}
+
+const fallbackAudio = new Map<AsoshSound, HTMLAudioElement>();
+
+function playAsoshFallback(name: AsoshSound) {
   try {
-    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = center;
-    bp.Q.value = 1.2;
-    const g = ctx.createGain();
-    g.gain.value = gain;
-    src.connect(bp);
-    bp.connect(g);
-    g.connect(ctx.destination);
-    src.start(ctx.currentTime + start);
-  } catch {
-    // Ignore audio error
-  }
-}
-
-// мягкий «вжух» из шума с плавающим фильтром
-function swoosh(start = 0, dur = 0.25, from = 600, to = 3000, gain = 0.035) {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  try {
-    const now = ctx.currentTime + start;
-    const len = Math.floor(ctx.sampleRate * dur);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.Q.value = 2;
-    bp.frequency.setValueAtTime(from, now);
-    bp.frequency.exponentialRampToValueAtTime(to, now + dur);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0, now);
-    g.gain.linearRampToValueAtTime(gain, now + dur * 0.4);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    src.connect(bp);
-    bp.connect(g);
-    g.connect(getBus(ctx));
-    src.start(now);
-  } catch {
-    // Ignore audio error
-  }
-}
-
-// маримба: основной тон + 4-й и 10-й обертоны
-const MARIMBA: [number, number][] = [[1, 1], [3.93, 0.28], [9.2, 0.06]];
-// стекло: чистый тон и тихая октава с квинтой
-const GLASS: [number, number][] = [[1, 1], [2.0, 0.18], [3.0, 0.07]];
-
-function marimba(freq: number, start = 0, dur = 0.45, gain = 0.06) {
-  voice({ freq, start, dur, gain, partials: MARIMBA, attack: 0.002 });
-}
-function glass(freq: number, start = 0, dur = 0.6, gain = 0.035) {
-  voice({ freq, start, dur, gain, partials: GLASS, attack: 0.004 });
-}
-
-// ноты
-const N = { G4: 392, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5, D6: 1174.66, E6: 1318.5, G6: 1568, A6: 1760, C7: 2093 };
-
-function playAsoshSound(type: Parameters<typeof playSound>[0]) {
-  if (type === 'click') {
-    tick(0, 0.05);
-  } else if (type === 'nav') {
-    // мягкий «поп» вниз
-    voice({ freq: 1100, glideTo: 700, dur: 0.06, gain: 0.04, cutoff: 4000 });
-  } else if (type === 'settings') {
-    // как переключатель: два тихих тика
-    tick(0, 0.045, 2600);
-    tick(0.045, 0.035, 3600);
-  } else if (type === 'flip') {
-    swoosh(0, 0.14, 900, 2600, 0.03);
-  } else if (type === 'coin') {
-    // уведомление: две ноты маримбы вверх
-    marimba(N.E6, 0, 0.35, 0.05);
-    marimba(N.A6, 0.09, 0.5, 0.05);
-  } else if (type === 'star') {
-    glass(N.G6, 0, 0.5, 0.03);
-    glass(N.C7, 0.06, 0.7, 0.025);
-  } else if (type === 'combo') {
-    [N.C6, N.E6, N.G6].forEach((n, i) => marimba(n, i * 0.06, 0.3, 0.045));
-  } else if (type === 'warn') {
-    // «скоро звонок»: три мягкие ноты вниз
-    [N.G5, N.E5, N.C5].forEach((n, i) => marimba(n, i * 0.16, 0.6, 0.065));
-  } else if (type === 'bell') {
-    // фирменный звонок АСОШ: перелив маримбы, дважды, и стеклянный хвост
-    const line = [N.C6, N.G5, N.E6, N.D6, N.G6];
-    for (let r = 0; r < 2; r++) {
-      line.forEach((n, i) => marimba(n, r * 0.9 + i * 0.13, 0.55, 0.06));
+    let a = fallbackAudio.get(name);
+    if (!a) {
+      a = new Audio(asoshSoundUrl(name));
+      a.preload = 'auto';
+      fallbackAudio.set(name, a);
     }
-    glass(N.C6, 1.75, 1.6, 0.03);
-    glass(N.G6, 1.75, 1.6, 0.02);
-  } else if (type === 'pomodoro') {
-    [N.C5, N.E5, N.G5, N.C6].forEach((n, i) => marimba(n, i * 0.14, 0.7, 0.06));
-    glass(N.E6, 0.56, 1.4, 0.025);
-  } else if (type === 'levelup') {
-    swoosh(0, 0.3, 500, 4000, 0.03);
-    [N.C6, N.E6, N.G6, N.C7].forEach((n, i) => glass(n, 0.18 + i * 0.07, 0.8, 0.03));
-  } else if (type === 'victory') {
-    [N.C5, N.E5, N.G5, N.C6, N.E6].forEach((n, i) => marimba(n, i * 0.09, 0.5, 0.055));
-    [N.C6, N.G6, N.C7].forEach((n) => glass(n, 0.5, 1.6, 0.022));
-  } else if (type === 'gameover') {
-    // без драмы: две мягкие ноты вниз
-    marimba(N.E5, 0, 0.5, 0.06);
-    marimba(N.C5, 0.18, 0.8, 0.06);
-  } else if (type === 'buzzer') {
-    // «не то»: два глухих стука, как при неверном пароле
-    voice({ freq: 190, dur: 0.12, gain: 0.08, partials: [[1, 1], [2, 0.3]], cutoff: 900 });
-    voice({ freq: 170, start: 0.13, dur: 0.16, gain: 0.08, partials: [[1, 1], [2, 0.3]], cutoff: 900 });
-  } else {
-    tick(0, 0.05);
+    // если звук ещё играет (быстрые щелчки) — запускаем копию
+    const el = a.paused || a.ended ? a : (a.cloneNode(true) as HTMLAudioElement);
+    el.currentTime = 0;
+    void el.play().catch(() => {});
+  } catch {
+    // Ignore audio error
   }
+}
+
+function playAsoshSound(type: AsoshSound) {
+  const name: AsoshSound = ASOSH_SOUNDS.includes(type) ? type : 'click';
+  const ctx = getAudioContext();
+  const buf = asoshBuffers.get(name);
+  if (ctx && buf) {
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start();
+      return;
+    } catch {
+      // ниже — запасной путь
+    }
+  }
+  playAsoshFallback(name);
+  preloadAsoshSounds();
 }
 
 // Умеет ли устройство вибрировать: iPhone (Safari) и компьютеры без сенсорного экрана — нет

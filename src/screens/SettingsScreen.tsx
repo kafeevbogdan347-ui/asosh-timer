@@ -938,16 +938,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               <span>2. Звуковой Движок и Звуковая Лаборатория</span>
             </b>
             <span className="text-[11px] font-mono text-cyan-300 bg-cyan-500/20 px-2 py-0.5 rounded-lg border border-cyan-400/30 font-bold">
-              WebAudio API
+              {settings.soundProfile === '5' ? 'Свои записи АСОШ' : 'Синтезатор'}
             </span>
           </div>
 
           <p className="text-xs text-white/70 leading-relaxed">
-            Встроенный генератор звуковых волн синтезирует мелодии без сторонних файлов. Проверьте любой школьный звук прямо сейчас:
+            {settings.soundProfile === '5'
+              ? 'Фирменные звуки АСОШ — наши собственные записи: маримба, стеклянные колокольчики и свой школьный звонок. Они лежат внутри приложения и работают без интернета. Проверьте любой звук прямо сейчас:'
+              : 'Встроенный синтезатор собирает звуки на лету. Проверьте любой школьный звук прямо сейчас:'}
           </p>
 
           <div>
-            <label className="text-xs font-bold text-white/80">Звуковой профиль синтезатора:</label>
+            <label className="text-xs font-bold text-white/80">Звуковой профиль:</label>
             <select
               value={settings.soundProfile}
               onChange={(e) => {
@@ -957,7 +959,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               }}
               className="text-xs w-full mt-1"
             >
-              <option value="5">АСОШ: мягкие звуки (маримба и стекло)</option>
+              <option value="5">АСОШ: фирменные звуки (свои записи)</option>
               <option value="1">Классический щелчок (Classic Triangle Wave)</option>
               <option value="2">8-bit Синтезатор (Retro Gaming Square Wave)</option>
               <option value="3">Мягкий клик (Soft Sine Wave)</option>

@@ -35,7 +35,7 @@ import {
 import { getLessonsForDate, hasOfficialSchedule, roomFloor, SECOND_SHIFT_CLASSES, OFFICIAL_SCHEDULE_2026 } from './data/schoolSchedule';
 import { migrateTheme } from './data/themes';
 import { reportVisit } from './services/stats';
-import { playSound, doVibro } from './utils/audio';
+import { playSound, doVibro, preloadAsoshSounds } from './utils/audio';
 
 // Components
 import { TopBar } from './components/TopBar';
@@ -283,6 +283,11 @@ export default function App() {
       pomodoroBreakMin: 5,
     };
   });
+
+  // Свои записанные звуки АСОШ: загружаем файлы заранее, чтобы звонок звучал без задержки
+  useEffect(() => {
+    if (settings.soundProfile === '5') preloadAsoshSounds();
+  }, [settings.soundProfile]);
 
   const [homeworkList, setHomeworkList] = useState<HomeworkItem[]>(() => {
     const saved = localStorage.getItem('asosh_hw_v105') || localStorage.getItem('hw_v9');
