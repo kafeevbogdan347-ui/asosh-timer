@@ -148,7 +148,7 @@ export type FontSizeType = 'font-sm' | 'font-md' | 'font-lg' | 'font-xl';
 
 export type TimerStyleType = 'circle' | 'digital';
 
-export type SoundProfileType = '0' | '1' | '2' | '3' | '4' | '5'; // 0: Mute, 1: Classic, 2: 8-Bit Retro, 3: Soft, 4: Sci-Fi Bell, 5: ASOSH (own set)
+export type SoundProfileType = '0' | '1' | '2' | '3' | '4' | '5' | '6'; // 0: Mute, 1: Classic, 2: 8-Bit Retro, 3: Soft, 4: Sci-Fi Bell, 5: ASOSH (own set), 6: Records (open library)
 
 export type DeviceType = 'android' | 'ios' | 'pc';
 
@@ -165,6 +165,7 @@ export type LanguageType =
 
 export interface AppSettings {
   soundProfile: SoundProfileType;
+  soundVolume?: number; // громкость звуков 0–100 (по умолчанию 80)
   vibro: boolean;
   warn2: boolean;
   lessonEndWarn?: boolean; // вибрация на уроке за 5 и за 1 минуту до звонка, без звука (по умолчанию выключено)

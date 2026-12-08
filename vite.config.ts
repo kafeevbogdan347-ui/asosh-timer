@@ -99,6 +99,8 @@ export default defineConfig(({ mode }) => {
       // Раньше сюда подставлялся VITE_GEMINI_API_KEY, и ключ был виден в коде сайта и APK.
     },
     build: {
+      // Звуки (mp3) не встраиваем в код base64: пусть лежат файлами, их кэширует service worker
+      assetsInlineLimit: (file: string) => (file.endsWith('.mp3') ? false : undefined),
       rollupOptions: {
         // Вторая страница — сайт выдачи премиума (/premium/), с теми же настройками Firebase из секретов
         input: {
