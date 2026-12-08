@@ -957,6 +957,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               }}
               className="text-xs w-full mt-1"
             >
+              <option value="6">Записи: живые звуки из библиотеки (CC0)</option>
               <option value="5">АСОШ: мягкие звуки (маримба и стекло)</option>
               <option value="1">Классика: тёплый треугольник и настоящий школьный звонок</option>
               <option value="2">8-bit: ретро-приставка</option>

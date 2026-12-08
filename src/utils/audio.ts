@@ -25,8 +25,8 @@ export type SoundType =
 
 export const SOUND_TYPES: SoundType[] = ['click', 'nav', 'settings', 'gameover', 'coin', 'warn', 'pomodoro', 'star', 'bell', 'victory', 'buzzer', 'flip', 'combo', 'levelup'];
 
-export type BellKind = 'classic' | 'melodic' | 'digital' | 'bigben' | 'whistle';
-export const BELL_KINDS: BellKind[] = ['classic', 'melodic', 'digital', 'bigben', 'whistle'];
+export type BellKind = 'classic' | 'melodic' | 'digital' | 'bigben' | 'whistle' | 'alarm' | 'phone' | 'shop' | 'doorbell';
+export const BELL_KINDS: BellKind[] = ['classic', 'melodic', 'digital', 'bigben', 'whistle', 'alarm', 'phone', 'shop', 'doorbell'];
 
 export type GameSfx = 'dig' | 'break' | 'pickup' | 'hit' | 'kill' | 'hurt' | 'place' | 'craft' | 'deny';
 export const GAME_SFX: GameSfx[] = ['dig', 'break', 'pickup', 'hit', 'kill', 'hurt', 'place', 'craft', 'deny'];
@@ -211,14 +211,14 @@ const cents = (c: number) => Math.pow(2, c / 1200);
 // ===== Голоса =====
 
 // [множитель частоты, громкость, доля длительности затухания]
-type Partial = [number, number, number?];
+type Overtone = [number, number, number?];
 
 interface ToneOpts {
   freq: number;
   start?: number;
   dur?: number;
   gain?: number;
-  partials?: Partial[];
+  partials?: Overtone[];
   type?: OscillatorType;
   attack?: number;
   hold?: number;
@@ -360,7 +360,7 @@ function note(freq: number, start: number, time: number, gain: number, profile: 
 
 export function playTone(freq: number, time = 0.06, gain = 0.035, start = 0, profile: SoundProfileType = '1') {
   if (profile === '0' || volume <= 0) return;
-  note(freq, start, time, gain, profile === '5' ? '1' : profile);
+  note(freq, start, time, gain, profile === '5' || profile === '6' ? '1' : profile);
 }
 
 // ноты
@@ -383,8 +383,9 @@ function throttled(key: string, ms = 35): boolean {
 export function playSound(type: SoundType, profile: SoundProfileType = '1') {
   if (profile === '0' || volume <= 0) return;
   if (throttled(type)) return;
-  if (profile === '5') {
-    playAsoshSound(type);
+  if (profile === '6' && playSampleSound(type)) return;
+  if (profile === '5' || profile === '6') {
+    playAsoshSound(type); // записи ещё грузятся или не поддерживаются — играет синтез «АСОШ»
     return;
   }
   const p = profile;
@@ -526,14 +527,14 @@ function electricBell(start = 0, strikes = 30, rate = 21, base = 1180, gain = 0.
 }
 
 // Колокольчик-труба (как в школьных курантах): обертоны чуть не кратные — металл
-const CHIME: Partial[] = [[1, 1, 1], [2, 0.32, 0.6], [3, 0.14, 0.4], [4.16, 0.1, 0.25], [5.43, 0.05, 0.15]];
+const CHIME: Overtone[] = [[1, 1, 1], [2, 0.32, 0.6], [3, 0.14, 0.4], [4.16, 0.1, 0.25], [5.43, 0.05, 0.15]];
 function chimeLine(notes: number[], step: number, gain = 0.08, start = 0) {
   notes.forEach((f, i) => tone({ freq: f, start: start + i * step, dur: 1.8, gain, partials: CHIME, attack: 0.003, cutoff: 7000, wet: 0.3 }));
 }
 
 // Церковный колокол: обертоны считаются от «ноты удара» (номинала)
 // гул 1/4, прайм 1/2, малая терция 0.6 — она и даёт колокольный звук, квинта, номинал, верх
-const CHURCH: Partial[] = [[0.25, 0.4, 1], [0.5, 0.45, 0.75], [0.6, 0.5, 0.6], [0.75, 0.22, 0.45], [1, 0.6, 0.5], [1.5, 0.18, 0.3], [2, 0.1, 0.18]];
+const CHURCH: Overtone[] = [[0.25, 0.4, 1], [0.5, 0.45, 0.75], [0.6, 0.5, 0.6], [0.75, 0.22, 0.45], [1, 0.6, 0.5], [1.5, 0.18, 0.3], [2, 0.1, 0.18]];
 function churchBell(freq: number, start: number, dur: number, gain: number) {
   tone({ freq, start, dur, gain, partials: CHURCH, attack: 0.002, cutoff: 6000, wet: 0.45 });
   noise({ start, dur: 0.05, gain: gain * 0.5, filter: 'lowpass', freq: 1800, wet: 0.2 });
@@ -541,7 +542,7 @@ function churchBell(freq: number, start: number, dur: number, gain: number) {
 
 function digitalBell() {
   // современный двухтональный сигнал: чистый синус с призвуком, трижды
-  const P: Partial[] = [[1, 1, 1], [2, 0.18, 0.6], [3, 0.1, 0.4]];
+  const P: Overtone[] = [[1, 1, 1], [2, 0.18, 0.6], [3, 0.1, 0.4]];
   for (let r = 0; r < 3; r++) {
     tone({ freq: N.A5, start: r * 0.42, dur: 0.22, gain: 0.07, partials: P, attack: 0.006, cutoff: 6000, wet: 0.2 });
     tone({ freq: N.D6, start: r * 0.42 + 0.15, dur: 0.3, gain: 0.07, partials: P, attack: 0.006, cutoff: 6000, wet: 0.2 });
@@ -597,12 +598,18 @@ function whistle(start: number, dur: number, gain = 0.07) {
 export function playBellSimulatorSound(kind: BellKind, profile: SoundProfileType = '1') {
   if (profile === '0' || volume <= 0) return;
   if (throttled(`bell:${kind}`, 250)) return;
+  if (profile === '6' || kind === 'alarm' || kind === 'phone' || kind === 'shop' || kind === 'doorbell') {
+    if (playSampleBell(kind)) return;
+  }
   if (profile === '5' && kind === 'classic') {
     playAsoshSound('bell');
     return;
   }
-  if (kind === 'classic') {
+  if (kind === 'classic' || kind === 'alarm') {
     electricBell(0, 34);
+  } else if (kind === 'phone' || kind === 'shop' || kind === 'doorbell') {
+    // нет записи — тихий звонок вместо молчания
+    chimeLine([N.E5, N.C5], 0.5, 0.06);
   } else if (kind === 'melodic') {
     // гонг школы: G4 – B4 – D5 – G5
     chimeLine([N.G4, N.B4, N.D5, N.G5], 0.3, 0.075);
@@ -626,6 +633,7 @@ export function playGameSfx(kind: GameSfx, profile: SoundProfileType = '1') {
   if (kind === 'kill') return playSound('coin', profile);
   if (kind === 'craft') return playSound('levelup', profile);
   if (throttled(`sfx:${kind}`, 25)) return;
+  if (profile === '6' && playSampleSfx(kind)) return;
   if (profile === '2') {
     // 8-бит: остаются короткие тоны
     const map: Record<string, [number, number, number]> = {
@@ -662,13 +670,157 @@ export function playGameSfx(kind: GameSfx, profile: SoundProfileType = '1') {
   }
 }
 
+// ===== Профиль '6' «Записи»: звуки из открытой библиотеки =====
+// Wyzowl SFX Kit (CC0, https://github.com/wyzowl/sfx-kit): живые клики, колокольчики, будильник,
+// удары. Файлы лежат в src/assets/sounds/ (mp3, ~360 КБ), список подключает utils/soundBank.ts,
+// а этот модуль о Vite не знает — поэтому его можно гонять в Node (tests/audio.test.mjs).
+// Школьного звонка, свистка и Биг-Бена в библиотеке нет: они остаются синтезом.
+
+const sampleUrls = new Map<string, string>();
+const sampleBuffers = new Map<string, AudioBuffer>();
+const sampleLoading = new Map<string, Promise<void>>();
+
+export function registerSamples(urls: Record<string, string>) {
+  for (const [id, url] of Object.entries(urls)) sampleUrls.set(id, url);
+}
+
+// Для тестов: подложить готовый буфер
+export function __setSampleForTests(id: string, buf: AudioBuffer | null) {
+  if (buf) sampleBuffers.set(id, buf);
+  else sampleBuffers.delete(id);
+}
+
+export const samplesReady = () => sampleUrls.size > 0 && [...sampleUrls.keys()].every((id) => sampleBuffers.has(id));
+
+async function loadSample(id: string, url: string, ctx: BaseAudioContext) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return;
+    const data = await res.arrayBuffer();
+    // у старого Safari decodeAudioData без промиса — оборачиваем в оба вида
+    const buf = await new Promise<AudioBuffer>((resolve, reject) => {
+      const r = ctx.decodeAudioData(data, resolve, reject) as Promise<AudioBuffer> | undefined;
+      if (r && typeof r.then === 'function') r.then(resolve, reject);
+    });
+    sampleBuffers.set(id, buf);
+  } catch {
+    // не загрузилось — синтез подхватит, а следующая попытка попробует ещё раз
+  }
+}
+
+// Загружает записи (один раз; можно звать сколько угодно). Звонит App, когда выбран профиль «Записи».
+export function preloadSamples(): Promise<void> {
+  const ctx = getAudioContext();
+  if (!ctx) return Promise.resolve();
+  const jobs: Promise<void>[] = [];
+  sampleUrls.forEach((url, id) => {
+    if (sampleBuffers.has(id)) return;
+    let job = sampleLoading.get(id);
+    if (!job) {
+      job = loadSample(id, url, ctx).finally(() => sampleLoading.delete(id));
+      sampleLoading.set(id, job);
+    }
+    jobs.push(job);
+  });
+  return Promise.all(jobs).then(() => undefined);
+}
+
+interface SampleOpts {
+  start?: number;
+  gain?: number;
+  rate?: number;
+  wet?: number;
+}
+
+function sample(id: string, o: SampleOpts = {}): void {
+  const buf = sampleBuffers.get(id);
+  const e = getEngine();
+  if (!buf || !e) return;
+  try {
+    const { start = 0, gain = 0.2, rate = 1, wet = 0 } = o;
+    const src = e.ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    const g = e.ctx.createGain();
+    g.gain.value = gain;
+    src.connect(g);
+    toOut(e, g, wet);
+    src.start(at(e.ctx, start));
+  } catch {
+    // Ignore audio error
+  }
+}
+
+// Записи нормализованы до −3 дБ, поэтому громкость каждой задана здесь
+type Part = [id: string, start: number, gain: number, rate?: number];
+const SAMPLE_SOUND: Record<SoundType, Part[]> = {
+  click: [['click-button-medium', 0, 0.045]],
+  nav: [['click-tap-medium', 0, 0.05]],
+  settings: [['click-toggle-medium', 0, 0.05]],
+  flip: [['appear-flip-quick', 0, 0.03]],
+  coin: [['notification-success-clear', 0, 0.1]],
+  star: [['shimmer-short-soft', 0, 0.06]],
+  combo: [['notification-success-flourish', 0, 0.09]],
+  levelup: [['notification-success-sparkle', 0, 0.1], ['shimmer-short-bright', 0.05, 0.04]],
+  warn: [['notification-alert-clear', 0, 0.14]],
+  pomodoro: [['tone-step-1', 0, 0.12], ['tone-step-2', 0.14, 0.12], ['tone-step-3', 0.28, 0.12], ['tone-step-5', 0.42, 0.12], ['shimmer-medium-soft', 0.5, 0.05]],
+  bell: [['time-alarm', 0, 0.22]],
+  victory: [['notification-success-fanfare', 0, 0.14], ['celebration-applause-small', 0.15, 0.1]],
+  gameover: [['notification-failure-minor', 0, 0.1]],
+  buzzer: [['notification-failure-knock', 0, 0.14]],
+};
+
+const BELL_SAMPLE: Partial<Record<BellKind, Part[]>> = {
+  classic: [['time-alarm', 0, 0.22]],
+  alarm: [['time-alarm', 0, 0.22]],
+  phone: [['phone-ring-classic', 0, 0.2]],
+  shop: [['props-shop-bell', 0, 0.2]],
+  doorbell: [['props-doorbell', 0, 0.2]],
+  melodic: [['tone-ding-low', 0, 0.2], ['tone-ding-mid', 0.3, 0.2], ['tone-ding-high', 0.6, 0.2]],
+};
+
+const SFX_SAMPLE: Partial<Record<GameSfx, () => Part[]>> = {
+  dig: () => [['impact-light-hard', 0, 0.08, rnd(0.9, 1.1)]],
+  break: () => [['impact-medium-hard', 0, 0.13, rnd(0.92, 1.05)]],
+  pickup: () => [['pop-medium-in', 0, 0.08, rnd(0.95, 1.2)]],
+  hit: () => [['impact-medium-firm', 0, 0.15, rnd(0.92, 1.08)]],
+  hurt: () => [['impact-heavy-soft', 0, 0.12]],
+  place: () => [['impact-light-firm', 0, 0.07, rnd(0.94, 1.06)]],
+  deny: () => [['mechanical-lock-light', 0, 0.09]],
+};
+
+// сыграть набор записей; false — каких-то ещё нет (идёт загрузка), тогда играет синтез
+function playParts(parts: Part[] | undefined): boolean {
+  if (!parts) return false;
+  if (!parts.every(([id]) => sampleBuffers.has(id))) {
+    void preloadSamples();
+    return false;
+  }
+  parts.forEach(([id, start, gain, rate]) => sample(id, { start, gain, rate }));
+  return true;
+}
+
+// Какие файлы нужны движку (для тестов и проверки, что все лежат в src/assets/sounds)
+export function sampleIdsUsed(): string[] {
+  const ids = new Set<string>();
+  const add = (parts?: Part[]) => parts?.forEach(([id]) => ids.add(id));
+  Object.values(SAMPLE_SOUND).forEach(add);
+  Object.values(BELL_SAMPLE).forEach(add);
+  Object.values(SFX_SAMPLE).forEach((f) => add(f?.()));
+  return [...ids].sort();
+}
+
+const playSampleSound = (type: SoundType) => playParts(SAMPLE_SOUND[type]);
+const playSampleBell = (kind: BellKind) => playParts(BELL_SAMPLE[kind]);
+const playSampleSfx = (kind: GameSfx) => playParts(SFX_SAMPLE[kind]?.());
+
 // ===== Профиль '5' «АСОШ»: мягкие звуки в духе iPhone =====
 // Маримба и стекло: короткие, тихие, округлые, с лёгким эхом.
 
 // маримба: основной тон + 4-й и 10-й обертоны (гаснут быстрее основного)
-const MARIMBA: Partial[] = [[1, 1, 1], [3.93, 0.28, 0.25], [9.2, 0.06, 0.1]];
+const MARIMBA: Overtone[] = [[1, 1, 1], [3.93, 0.28, 0.25], [9.2, 0.06, 0.1]];
 // стекло: чистый тон и тихая октава с квинтой
-const GLASS: Partial[] = [[1, 1, 1], [2.0, 0.18, 0.25], [3.0, 0.07, 0.14]];
+const GLASS: Overtone[] = [[1, 1, 1], [2.0, 0.18, 0.25], [3.0, 0.07, 0.14]];
 
 // лёгкое «живое» отличие каждого удара: громкость ±8 %, высота ±4 цента
 function marimba(freq: number, start = 0, dur = 0.45, gain = 0.06) {

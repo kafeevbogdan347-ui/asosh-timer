@@ -1,6 +1,7 @@
 // Звуковой движок на заглушке Web Audio: каждый звук каждого профиля строится без ошибок,
 // все параметры конечные, громкость не выше лимита, а «Без звука» и громкость 0 молчат.
 // Запуск: npm test
+import { readdirSync } from 'node:fs';
 import {
   playSound,
   playTone,
@@ -14,6 +15,10 @@ import {
   BELL_KINDS,
   GAME_SFX,
   __setAudioContextForTests,
+  __setSampleForTests,
+  sampleIdsUsed,
+  registerSamples,
+  samplesReady,
 } from '../src/utils/audio.ts';
 
 let failed = 0;
@@ -112,6 +117,7 @@ class FakeCtx {
   }
   createBufferSource() {
     const n = new Node(this, 'buffer');
+    n.playbackRate = new Param('buffer.rate', 1);
     n.start = (t, off = 0) => {
       check('buffer.start', t);
       check('buffer.offset', off);
@@ -164,7 +170,8 @@ const run = (label, fn) => {
 };
 
 setSoundVolume(80);
-for (const profile of ['1', '2', '3', '4', '5']) {
+// профиль 6 без загруженных записей — играет синтез «АСОШ», тишины быть не должно
+for (const profile of ['1', '2', '3', '4', '5', '6']) {
   for (const type of SOUND_TYPES) {
     const ctx = run(`playSound(${type}, ${profile})`, () => playSound(type, profile));
     ok(`playSound(${type}, ${profile}): звучит`, ctx.started > 0);
@@ -179,6 +186,50 @@ for (const profile of ['1', '2', '3', '4', '5']) {
   }
   const ctx = run(`playTone(${profile})`, () => playTone(440, 0.1, 0.05, 0, profile));
   ok(`playTone(${profile}): звучит`, ctx.started > 0);
+}
+
+// Профиль «Записи»: когда файлы загружены, играют записи (без осцилляторов) и все нужные файлы на месте
+{
+  const files = new Set(readdirSync(new URL('../src/assets/sounds/', import.meta.url)).filter((f) => f.endsWith('.mp3')).map((f) => f.slice(0, -4)));
+  const need = sampleIdsUsed();
+  ok('все нужные записи лежат в src/assets/sounds', need.every((id) => files.has(id)), need.filter((id) => !files.has(id)).join(', '));
+  ok('в папке нет лишних записей', [...files].every((id) => need.includes(id)), [...files].filter((id) => !need.includes(id)).join(', '));
+
+  registerSamples(Object.fromEntries(need.map((id) => [id, `file:///${id}.mp3`])));
+  ok('до загрузки записи не готовы', !samplesReady());
+  const fakeBuf = (len = 4800) => ({ numberOfChannels: 1, length: len, sampleRate: 48000, duration: len / 48000, getChannelData: () => new Float32Array(len) });
+  need.forEach((id) => __setSampleForTests(id, fakeBuf()));
+  ok('после загрузки записи готовы', samplesReady());
+
+  for (const type of SOUND_TYPES) {
+    const ctx = run(`запись ${type}`, () => playSound(type, '6'));
+    ok(`запись ${type}: играет запись, а не синтез`, ctx.started > 0 && !ctx.nodes.some((n) => n.kind === 'osc'));
+  }
+  for (const kind of ['classic', 'melodic', 'alarm', 'phone', 'shop', 'doorbell']) {
+    const ctx = run(`запись звонка ${kind}`, () => playBellSimulatorSound(kind, '6'));
+    ok(`запись звонка ${kind}: без осцилляторов`, ctx.started > 0 && !ctx.nodes.some((n) => n.kind === 'osc'));
+  }
+  // новые звонки играют записью и в любом другом профиле
+  {
+    const ctx = run('будильник в профиле 1', () => playBellSimulatorSound('alarm', '1'));
+    ok('будильник в профиле 1 — запись', ctx.started > 0 && !ctx.nodes.some((n) => n.kind === 'osc'));
+  }
+  for (const kind of GAME_SFX) {
+    const ctx = run(`запись шахты ${kind}`, () => playGameSfx(kind, '6'));
+    ok(`запись шахты ${kind}: играет`, ctx.started > 0);
+  }
+  // свисток и Биг-Бен в библиотеке нет — остаются синтезом
+  for (const kind of ['digital', 'bigben', 'whistle']) {
+    const ctx = run(`синтез ${kind} в профиле 6`, () => playBellSimulatorSound(kind, '6'));
+    ok(`${kind} в профиле 6 играет синтезом`, ctx.started > 0 && ctx.nodes.some((n) => n.kind === 'osc'));
+  }
+  // одной записи нет → весь звук падает на синтез, а не молчит и не играет «половину»
+  __setSampleForTests('time-alarm', null);
+  {
+    const ctx = run('нет time-alarm', () => playSound('bell', '6'));
+    ok('нет записи — играет синтез', ctx.started > 0 && ctx.nodes.some((n) => n.kind === 'osc'));
+  }
+  need.forEach((id) => __setSampleForTests(id, null));
 }
 
 // «Без звука» и громкость 0 — тишина

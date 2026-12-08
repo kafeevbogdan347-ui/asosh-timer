@@ -4,7 +4,7 @@ import { AppIcon } from '../components/AppIcon';
 import { ArrowLeft, Volume2, Clock, Sparkles, Coffee, AlertCircle, Play, ShieldCheck, Sun, Moon, Zap } from 'lucide-react';
 import { LanguageType, SoundProfileType } from '../types';
 import { B1, B2, B2F, shortenBells, SHORT_LESSON_MIN, BELL_SHIFT_SEC } from '../data/constants';
-import { playBellSimulatorSound, doVibro, playSound } from '../utils/audio';
+import { playBellSimulatorSound, doVibro, playSound, type BellKind } from '../utils/audio';
 import { lessonNo } from '../utils/lessonStatus';
 import { schoolNow } from '../utils/schoolTime';
 
@@ -173,7 +173,7 @@ export const BellsScreen: React.FC<BellsScreenProps> = ({
 
   const formatSec = formatCountdown;
 
-  const handlePlayBell = (kind: 'classic' | 'melodic' | 'digital' | 'bigben' | 'whistle', label: string) => {
+  const handlePlayBell = (kind: BellKind, label: string) => {
     doVibro(vibro, 30);
     setActivePlayingBell(kind);
     playBellSimulatorSound(kind, soundProfile);
@@ -409,6 +409,70 @@ export const BellsScreen: React.FC<BellsScreenProps> = ({
             <div>
               <div className="text-xs font-black">Свисток</div>
               <div className="text-[10px] opacity-75">Урок физкультуры</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handlePlayBell('alarm', 'Будильник')}
+            className={`p-2.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+              activePlayingBell === 'alarm'
+                ? 'bg-amber-500 text-stone-950 border-amber-300 scale-95 ring-2 ring-amber-400'
+                : 'bg-white/5 hover:bg-white/10 text-white border-white/10'
+            }`}
+          >
+            <span className="text-2xl">⏰</span>
+            <div>
+              <div className="text-xs font-black">Будильник</div>
+              <div className="text-[10px] opacity-75">Запись, молоточек и два колокола</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handlePlayBell('phone', 'Старый телефон')}
+            className={`p-2.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+              activePlayingBell === 'phone'
+                ? 'bg-amber-500 text-stone-950 border-amber-300 scale-95 ring-2 ring-amber-400'
+                : 'bg-white/5 hover:bg-white/10 text-white border-white/10'
+            }`}
+          >
+            <span className="text-2xl">☎️</span>
+            <div>
+              <div className="text-xs font-black">Старый телефон</div>
+              <div className="text-[10px] opacity-75">Запись, дисковый аппарат</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handlePlayBell('shop', 'Дверной колокольчик')}
+            className={`p-2.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+              activePlayingBell === 'shop'
+                ? 'bg-amber-500 text-stone-950 border-amber-300 scale-95 ring-2 ring-amber-400'
+                : 'bg-white/5 hover:bg-white/10 text-white border-white/10'
+            }`}
+          >
+            <span className="text-2xl">🛎️</span>
+            <div>
+              <div className="text-xs font-black">Дверной колокольчик</div>
+              <div className="text-[10px] opacity-75">Запись, латунный колокольчик</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handlePlayBell('doorbell', 'Дверной звонок')}
+            className={`p-2.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+              activePlayingBell === 'doorbell'
+                ? 'bg-amber-500 text-stone-950 border-amber-300 scale-95 ring-2 ring-amber-400'
+                : 'bg-white/5 hover:bg-white/10 text-white border-white/10'
+            }`}
+          >
+            <span className="text-2xl">🚪</span>
+            <div>
+              <div className="text-xs font-black">Дверной звонок</div>
+              <div className="text-[10px] opacity-75">Запись, «динь-дон»</div>
             </div>
           </button>
         </div>

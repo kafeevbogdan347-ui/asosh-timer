@@ -35,7 +35,7 @@ import {
 import { getLessonsForDate, hasOfficialSchedule, roomFloor, SECOND_SHIFT_CLASSES, OFFICIAL_SCHEDULE_2026 } from './data/schoolSchedule';
 import { migrateTheme } from './data/themes';
 import { reportVisit } from './services/stats';
-import { playSound, doVibro, setSoundVolume } from './utils/audio';
+import { playSound, doVibro, setSoundVolume, preloadSamples } from './utils/audio';
 
 // Components
 import { TopBar } from './components/TopBar';
@@ -286,6 +286,10 @@ export default function App() {
 
   // Громкость звуков: движок в utils/audio.ts читает её сам
   setSoundVolume(settings.soundVolume ?? 80);
+  // Профиль «Записи»: файлы грузим заранее, чтобы первый же звук был живым
+  useEffect(() => {
+    if (settings.soundProfile === '6') void preloadSamples();
+  }, [settings.soundProfile]);
 
   const [homeworkList, setHomeworkList] = useState<HomeworkItem[]>(() => {
     const saved = localStorage.getItem('asosh_hw_v105') || localStorage.getItem('hw_v9');
