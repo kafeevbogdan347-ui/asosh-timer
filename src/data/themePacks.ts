@@ -85,12 +85,13 @@ export const PACKS: PackTheme[] = [
     extra: `& h2 { color: #fcee0a; }
 & h1 { animation: cpGlitch 5s steps(1) infinite; }
 & .card { clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); border-left: 3px solid #fcee0a; }
-& .card.screen-enter { border-left-width: 1px; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); }
+/* большая карточка экрана без обрезки: иначе клип прячет «сплеш» (жёлтую наклонную надпись), торчащий за её край */
+& .card.screen-enter { border-left-width: 1px; border-radius: 0; clip-path: none; }
 & .btn { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); text-transform: uppercase; letter-spacing: .05em; }
 & :is(.cleanNext, .bellWidget, .glass-tile, .asoshik-header) { border-radius: 0 !important; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
 & .glass-tile { border-color: rgba(252,238,10,.3) !important; background: rgba(252,238,10,.035) !important; box-shadow: none !important; }
 & .glass-tile:hover, & .glass-tile:active { background: rgba(252,238,10,.1) !important; border-color: #fcee0a !important; }
-& .glass-tile > span:last-child, & .nav-bar button { text-transform: uppercase; letter-spacing: .05em; }
+& .glass-tile > span:last-child { text-transform: uppercase; letter-spacing: .05em; }
 & .cleanNext .rounded-full { border-radius: 0 !important; }
 & .card :is(button, div, section).rounded-xl, & .card :is(button, div, section).rounded-2xl, & .card :is(button, div, section).rounded-3xl { border-radius: 0 !important; }
 & .cleanNext, & .bellWidget { border-left: 3px solid #fcee0a; }
