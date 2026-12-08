@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SoundProfileType } from '../types';
-import { playSound, playTone, doVibro } from '../utils/audio';
+import { playSound, playGameSfx, GAME_SFX, GameSfx, doVibro } from '../utils/audio';
 import type { HudState, MineEngine, MineSave, Quality } from '../game/mine/engine';
 import { B, BLOCKS, ORES, PICKAXES, PLACEABLE, canCraft } from '../game/mine/world';
 import { blockIcon } from '../game/mine/textures';
@@ -355,16 +355,7 @@ const MineFullscreen: React.FC<FsProps> = ({ quality, save, onSave, soundProfile
       .then(({ MineEngine }) => {
         if (cancelled || !canvasBox.current) return;
         const sound = (kind: string) => {
-          const p = cbRef.current.soundProfile;
-          if (kind === 'dig') playTone(160 + Math.random() * 40, 0.05, 0.02, 0, p);
-          else if (kind === 'break') playTone(110, 0.09, 0.035, 0, p);
-          else if (kind === 'pickup') playTone(880 + Math.random() * 200, 0.06, 0.025, 0, p);
-          else if (kind === 'hit') playTone(240, 0.07, 0.04, 0, p);
-          else if (kind === 'kill') playSound('coin', p);
-          else if (kind === 'hurt') playTone(90, 0.18, 0.05, 0, p);
-          else if (kind === 'place') playTone(300, 0.05, 0.03, 0, p);
-          else if (kind === 'craft') playSound('levelup', p);
-          else if (kind === 'deny') playTone(130, 0.08, 0.03, 0, p);
+          if ((GAME_SFX as string[]).includes(kind)) playGameSfx(kind as GameSfx, cbRef.current.soundProfile);
         };
         // Если iPhone отобрал WebGL и не вернул его, перезапускаем мир из сохранения.
         // Раньше в этом случае экран оставался чёрным, а работал только интерфейс.

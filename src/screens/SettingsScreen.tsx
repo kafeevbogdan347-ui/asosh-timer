@@ -11,7 +11,7 @@ import {
 import { DICT, SHORT_LESSON_MIN } from '../data/constants';
 import { Account, changePassword } from '../services/accounts';
 import { toDateKey } from '../services/classShared';
-import { playSound, doVibro, canVibrate } from '../utils/audio';
+import { playSound, doVibro, canVibrate, setSoundVolume } from '../utils/audio';
 import {
   Palette,
   Volume2,
@@ -958,12 +958,35 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               className="text-xs w-full mt-1"
             >
               <option value="5">АСОШ: мягкие звуки (маримба и стекло)</option>
-              <option value="1">Классический щелчок (Classic Triangle Wave)</option>
-              <option value="2">8-bit Синтезатор (Retro Gaming Square Wave)</option>
-              <option value="3">Мягкий клик (Soft Sine Wave)</option>
-              <option value="4">Футуристический Sci-Fi колокольчик (Sawtooth)</option>
+              <option value="1">Классика: тёплый треугольник и настоящий школьный звонок</option>
+              <option value="2">8-bit: ретро-приставка</option>
+              <option value="3">Мягкий: тихие синусы с эхом</option>
+              <option value="4">Sci-Fi: аналоговый синтезатор</option>
               <option value="0">Без звука (Тихий режим для уроков)</option>
             </select>
+          </div>
+
+          <div>
+            <label htmlFor="sound-volume" className="text-xs font-bold text-white/80 flex items-center justify-between">
+              <span>Громкость звуков:</span>
+              <span className="font-mono text-cyan-300">{settings.soundVolume ?? 80}%</span>
+            </label>
+            <input
+              id="sound-volume"
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={settings.soundVolume ?? 80}
+              disabled={settings.soundProfile === '0'}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setSoundVolume(v);
+                onUpdateSettings({ soundVolume: v });
+                playSound('click', settings.soundProfile);
+              }}
+              className="w-full mt-1 accent-cyan-400 disabled:opacity-40"
+            />
           </div>
 
           {/* ИНТЕРАКТИВНЫЙ ТЕСТОВЫЙ СТЕНД ЗВУКОВ */}
@@ -974,11 +997,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
               {[
-                { type: 'bell', label: '🔔 Звонок на урок', desc: '12-импульсная трель' },
-                { type: 'warn', label: '⏳ Скоро звонок', desc: 'Трёхтональный сигнал' },
+                { type: 'bell', label: '🔔 Звонок на урок', desc: 'Звонок в духе профиля' },
+                { type: 'warn', label: '⏳ Скоро звонок', desc: 'Три ноты аккорда' },
                 { type: 'pomodoro', label: '🍅 Сигнал Помодоро', desc: 'Аккорд C-E-G-C' },
                 { type: 'victory', label: '🏆 Победа / Рекорд', desc: 'Фанфары победы' },
-                { type: 'coin', label: '🪙 Монета / Успех', desc: 'Двойной щелчок' },
+                { type: 'coin', label: '🪙 Монета / Успех', desc: 'Две ноты вверх' },
                 { type: 'star', label: '⭐ Звезда опыта', desc: 'Восходящий тон' },
                 { type: 'click', label: '🎚️ Клик меню', desc: 'Короткий импульс' },
                 { type: 'levelup', label: '🚀 Новый уровень', desc: 'Арпеджио опыта' },

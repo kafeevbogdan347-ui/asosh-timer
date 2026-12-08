@@ -165,6 +165,7 @@ export type LanguageType =
 
 export interface AppSettings {
   soundProfile: SoundProfileType;
+  soundVolume?: number; // громкость звуков 0–100 (по умолчанию 80)
   vibro: boolean;
   warn2: boolean;
   lessonEndWarn?: boolean; // вибрация на уроке за 5 и за 1 минуту до звонка, без звука (по умолчанию выключено)
