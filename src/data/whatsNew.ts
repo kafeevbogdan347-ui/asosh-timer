@@ -19,6 +19,7 @@ export const UPDATES_URL = 'https://kafeevbogdan347-ui.github.io/asosh-timer-sit
 export const updatesLink = (version: string) => `${UPDATES_URL}#${version.replace('.', '-')}`;
 
 export const WHATS_NEW: WhatsNewRelease[] = [
+  { version: 'v17.24', date: '18 декабря 2026', items: [{ icon: '🎙️', title: 'Новый голос экскурсии', text: 'Девять новых реплик Асошика без музыки из ролика. В приложении для Android они работают и без сети.' }] },
   { version: 'v17.23', date: '18 декабря 2026', items: [{ icon: '🎙️', title: 'Экскурсия с Асошиком', text: 'Асошик покажет кнопки и объяснит, как ими пользоваться. Повторить можно внизу главного экрана.' }] },
   {
     version: 'v17.22',

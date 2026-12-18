@@ -1,21 +1,21 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AsoshikAvatar } from '../screens/AssistantScreen';
-import { speakAnswer, stopVoice, unlockAudio } from '../services/voiceGemini';
 
-const steps: [string, string, string, number?][] = [
-  ['', 'Привет! Я Асошик', 'Покажу пять фишек таймера и ещё пару хитростей. Следи за голубой рамкой!', 0],
-  ['games', 'Игры на перемене', 'Нажми на геймпад внизу и выбери игру. Как начнётся урок, игра закроется сама.', 1],
-  ['board', 'Экран для ТВ', 'Открой плитку с телевизором. Выведи экран на большой дисплей, чтобы весь класс видел время до звонка.', 2],
-  ['chat', 'Чат класса', 'Нажми на значок чата. Если приложение попросит код класса, узнай его у классного руководителя.', 3],
-  ['homework', 'Домашние задания', 'Открой книжку внизу. Выбери предмет и запиши задание. Проверь, кому оно будет видно.', 4],
-  ['timer', 'До звонка', 'Нажми на карточку звонка. Откроется подробный таймер на сегодня.', 5],
-  ['schedule', 'Где следующий урок?', 'Стоп! Прежде чем бежать по коридору, нажми на карточку расписания. Сверь предмет и номер кабинета. Теперь можно идти!'],
-  ['backpack', 'Собираем портфель', 'Открой портфель. Я уже составил список по расписанию. Положил учебник в рюкзак? Отметь его в списке!'],
-  ['helper', 'Теперь твоя очередь!', 'Нажми на меня и спроси, например, как делить дроби. А если захочешь пройти экскурсию ещё раз, кнопка ждёт внизу главного экрана.'],
+
+const steps: [string, string, string][] = [
+  ['', 'Привет! Я Асошик', 'Привет! Я Асошик. Давай покажу, где тут что. Следи за голубой рамкой и нажимай «Далее».'],
+  ['games', 'Игры на перемене', 'Есть минутка на перемене? Нажми на геймпад внизу и выбери игру. Как начнётся урок, игра закроется сама.'],
+  ['board', 'Экран для ТВ', 'Хочешь, чтобы время до звонка видел весь класс? Открой экран для телевизора вот здесь.'],
+  ['chat', 'Чат класса', 'А здесь чат твоего класса. Если приложение спросит код, попроси его у классного руководителя.'],
+  ['homework', 'Домашние задания', 'Что задали по математике? Нажми на книжку внизу. Здесь можно посмотреть домашку и записать новое задание.'],
+  ['timer', 'До звонка', 'Сколько ещё до звонка? Смотри сюда! Нажми на карточку, чтобы открыть подробный таймер.'],
+  ['schedule', 'Где следующий урок?', 'Стоп! Прежде чем бежать по коридору, открой расписание. Сверь предмет и номер кабинета. Теперь можно идти!'],
+  ['backpack', 'Собираем портфель', 'Собираем портфель! Я уже составил список по расписанию. Положил учебник в рюкзак? Отметь его в списке.'],
+  ['helper', 'Теперь твоя очередь!', 'Теперь твоя очередь! Нажми на меня и спроси, например, как делить дроби. А повторить экскурсию можно внизу главного экрана.'],
 ];
 
 export function AsoshTour({profile}: {profile: string}) {
-  const key = 'asosh.tour.1.' + profile;
+  const key = 'asosh.tour.2.' + profile;
   const [index, setIndex] = useState(() => {
     try { return localStorage.getItem(key) ? -1 : 0; } catch { return 0; }
   });
@@ -24,9 +24,9 @@ export function AsoshTour({profile}: {profile: string}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const [box, setBox] = useState<DOMRect>();
-  const [target, title, copy, clip] = steps[index] || steps[0];
+  const [target, title, copy] = steps[index] || steps[0];
   const open = index >= 0;
-  function stop() { audio.current?.pause(); stopVoice(); }
+  function stop() { audio.current?.pause(); }
   function finish() {
     stop();
     try { localStorage.setItem(key, '1'); } catch {}
@@ -63,15 +63,9 @@ export function AsoshTour({profile}: {profile: string}) {
     const player = audio.current!;
     let active = true;
     setHint('');
-    if (clip !== undefined) {
-      player.src = import.meta.env.BASE_URL + 'tour/' + clip + '.mp3';
-      player.play().catch(() => { if (active) setHint('Нажми «Слушать» для озвучки'); });
-    } else {
-      speakAnswer(copy, 'ru-RU', () => {}).then(mode => {
-        if (active && mode === 'none') setHint('Озвучка недоступна');
-      });
-    }
-    return () => { active = false; player.pause(); stopVoice(); };
+    player.src = import.meta.env.BASE_URL + 'tour/' + index + '.mp3?v=17.24';
+    player.play().catch(() => { if (active) setHint('Нажми «Слушать» для озвучки'); });
+    return () => { active = false; player.pause(); };
   }, [index, sound]);
   if (!open) return null;
   const above = box && box.top + box.height / 2 >= innerHeight * 0.49;
@@ -96,13 +90,13 @@ export function AsoshTour({profile}: {profile: string}) {
       {sound && hint && <small>{hint}</small>}
       <div className="flex items-center gap-2 mt-3 text-sm font-bold">
         <button className="p-2" onClick={() => {
-          unlockAudio();
-          if (hint && sound && clip !== undefined) audio.current?.play().then(()=>setHint('')).catch(()=>setHint('Озвучка недоступна'));
+
+          if (hint && sound) audio.current?.play().then(()=>setHint('')).catch(()=>setHint('Озвучка недоступна'));
           else setSound(!sound);
         }}>{!sound || hint ? 'Слушать' : 'Без звука'}</button>
         {index > 0 && <button className="p-2 ml-auto" onClick={()=>setIndex(index-1)}>Назад</button>}
         <button className="ml-auto rounded-xl bg-cyan-300 text-slate-950 px-4 py-3" onClick={()=>{
-          if (sound) unlockAudio();
+
           if (index === steps.length-1) finish(); else setIndex(index+1);
         }}>{index === steps.length-1?'Готово':'Далее'}</button>
       </div>

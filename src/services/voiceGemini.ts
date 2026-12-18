@@ -261,16 +261,13 @@ const plain = (text: string) =>
     .trim();
 
 let current: { stop: () => void } | null = null;
-let generation = 0;
 export function stopVoice(): void {
-  generation++;
   current?.stop();
   current = null;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
 }
 
 async function playAudio(base64: string, mime: string, onEnd: () => void): Promise<boolean> {
-  const ticket = generation;
   const c = audioCtx();
   const bin = atob(base64);
   const bytes = new Uint8Array(bin.length);
@@ -290,7 +287,6 @@ async function playAudio(base64: string, mime: string, onEnd: () => void): Promi
         const view = new DataView(bytes.buffer);
         for (let i = 0; i < n; i++) ch[i] = view.getInt16(i * 2, true) / 0x8000;
       }
-      if (ticket !== generation) return false;
       const src = c.createBufferSource();
       src.buffer = buf;
       src.connect(c.destination);
@@ -307,7 +303,6 @@ async function playAudio(base64: string, mime: string, onEnd: () => void): Promi
       };
       current = { stop };
       await c.resume().catch(() => {});
-      if (ticket !== generation) return false;
       src.start();
       return true;
     } catch {
@@ -361,7 +356,6 @@ export async function speakAnswer(
   voiceName?: GeminiVoiceName
 ): Promise<'gemini' | 'device' | 'none'> {
   stopVoice();
-  const request = generation;
   const clean = plain(text).slice(0, 900);
   if (!clean) {
     onEnd();
@@ -390,7 +384,6 @@ export async function speakAnswer(
       }
       if (res.ok) {
         const data = (await res.json().catch(() => ({}))) as { audioBase64?: string; mimeType?: string };
-        if (request !== generation) return "none";
         if (data.audioBase64 && (await playAudio(data.audioBase64, data.mimeType || 'audio/wav', onEnd))) {
           return 'gemini';
         }
@@ -401,7 +394,6 @@ export async function speakAnswer(
       clearTimeout(timer);
     }
   }
-  if (request !== generation) return "none";
   if ('speechSynthesis' in window) {
     speakBrowser(clean, browserLang, onEnd);
     return 'device';
