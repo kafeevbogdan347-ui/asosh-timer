@@ -1,3 +1,4 @@
+import { AsoshTour } from "./components/AsoshTour";
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import {
@@ -2470,6 +2471,7 @@ export default function App() {
       />
 
       {/* School Calculator Modal */}
+      {registered && currentScreen === "main" && !whatsNewOpen && !isPinLocked && <AsoshTour key={account?.uid || studentName} profile={account?.uid || studentName} />}
       {whatsNewOpen && registered && !isPinLocked && <WhatsNewModal onClose={closeWhatsNew} />}
       <CalcModal
         isOpen={isCalcOpen}

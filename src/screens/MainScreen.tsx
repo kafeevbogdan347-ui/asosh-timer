@@ -207,6 +207,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({
 
       {/* Интерактивный виджет звонка */}
       <div
+        data-guide="timer"
         className={`bellWidget cursor-pointer ${bellInfo.urgent ? 'urgent' : ''}`}
         onClick={() => onNavigate('today')}
         title="Нажми для подробного экрана таймера"
@@ -233,6 +234,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({
       {nextLesson && (
         <div
           className="mt-2 p-3 rounded-2xl bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-colors"
+          data-guide="schedule"
           onClick={() => onNavigate('schedule')}
         >
           {nextLesson.sub ? (
@@ -296,6 +298,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({
       <button
         type="button"
         onClick={() => onNavigate('assistant')}
+        data-guide="helper"
         className={`asoshik-header w-full text-left cursor-pointer !mb-3 relative ${
           siteClosed ? 'opacity-80 !border-rose-500/40' : ''
         }`}
@@ -423,6 +426,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({
               return (
                 <button
                   key={item.label}
+                  data-guide={item.screen}
                   type="button"
                   onClick={() => (item.screen === 'calc' ? onOpenCalc() : onNavigate(item.screen))}
                   className={`glass-tile relative flex flex-col items-center justify-center gap-1 p-3 min-h-[72px] lg:min-h-[96px] rounded-2xl border active:scale-95 transition-all cursor-pointer ${
@@ -456,6 +460,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({
         </div>
       ))}
 
+      <button type="button" className="w-full rounded-2xl p-3 mt-4 bg-cyan-400/10 text-cyan-200 font-bold" onClick={() => window.dispatchEvent(new Event("asosh-tour"))}>🎙 Экскурсия с Асошиком</button>
       {/* «Что нового» — строкой под разделами, а не отдельной плиткой */}
       <button
         type="button"

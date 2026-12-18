@@ -68,6 +68,7 @@ export const NavBar: React.FC<NavBarProps> = ({
         return (
           <button
             key={item.id}
+            data-guide={item.id}
             type="button"
             className={`${isActive ? 'active' : ''} relative`}
             onClick={() => handleClick(item.id)}
