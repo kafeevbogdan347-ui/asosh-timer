@@ -22,7 +22,6 @@ interface ReminderItem {
 }
 
 const CLASS_NAME = '5Б';
-const CLASS_ACCESS_CODE = '5B2026';
 
 // Anonymized student list as requested for privacy ("вместо имен в выборе там будет Null")
 const STUDENTS = [
@@ -81,7 +80,6 @@ export const RetroFirstScreen: React.FC<RetroFirstScreenProps> = ({
   });
 
   const [selectedStudent, setSelectedStudent] = useState<string>(STUDENTS[0]);
-  const [classCodeInput, setClassCodeInput] = useState<string>('');
   const [loginError, setLoginError] = useState<string | null>(null);
 
   // App state
@@ -162,29 +160,15 @@ export const RetroFirstScreen: React.FC<RetroFirstScreenProps> = ({
       return;
     }
 
-    if (classCodeInput.trim() !== CLASS_ACCESS_CODE) {
-      setLoginError('Неверный код класса. Нажми «Подсказка», чтобы узнать код.');
-      return;
-    }
-
     setCurrentUser(selectedStudent);
     localStorage.setItem(STORAGE_KEYS.user, selectedStudent);
     if (onShowToast) onShowToast(`👋 Привет, ${selectedStudent}! Класс: 5Б`);
   };
 
-  const handleFillDemoCode = () => {
-    setClassCodeInput(CLASS_ACCESS_CODE);
-    if (onShowToast) {
-      onShowToast(`Код доступа для 5Б: ${CLASS_ACCESS_CODE}`);
-    } else {
-      alert(`Код класса: ${CLASS_ACCESS_CODE}`);
-    }
-  };
 
   const handleLogout = () => {
     setCurrentUser(null);
     localStorage.removeItem(STORAGE_KEYS.user);
-    setClassCodeInput('');
     setLoginError(null);
   };
 
@@ -350,18 +334,6 @@ export const RetroFirstScreen: React.FC<RetroFirstScreenProps> = ({
                 </select>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
-                  Код класса (5B2026)
-                </label>
-                <input
-                  type="password"
-                  value={classCodeInput}
-                  onChange={(e) => setClassCodeInput(e.target.value)}
-                  placeholder="Код доступа для 5Б"
-                  className="w-full bg-white text-slate-900 font-semibold rounded-xl px-3.5 py-3 text-sm border-none shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-400"
-                />
-              </div>
 
               {loginError && (
                 <div className="p-2.5 bg-rose-500/20 border border-rose-500/40 rounded-xl text-rose-300 text-xs font-bold">
@@ -376,13 +348,6 @@ export const RetroFirstScreen: React.FC<RetroFirstScreenProps> = ({
                   className="flex-1 bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all active:scale-95 text-sm cursor-pointer"
                 >
                   Войти
-                </button>
-                <button
-                  type="button"
-                  onClick={handleFillDemoCode}
-                  className="flex-1 bg-gradient-to-r from-slate-700 to-slate-800 hover:from-slate-600 hover:to-slate-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all active:scale-95 text-sm cursor-pointer"
-                >
-                  Подсказка
                 </button>
               </div>
 
@@ -402,9 +367,6 @@ export const RetroFirstScreen: React.FC<RetroFirstScreenProps> = ({
                 <div>• Напоминания по дате и времени</div>
                 <div>• Вход по именам класса</div>
               </div>
-              <p className="text-xs text-slate-400 pt-2 border-t border-white/10">
-                Код класса по умолчанию: <b className="text-sky-300 font-mono">5B2026</b>.
-              </p>
             </div>
           </div>
         </div>

@@ -10,8 +10,6 @@ import {
   Flame,
   MessageSquare,
   Copy,
-  Users,
-  GraduationCap,
   Lock,
   EyeOff,
   Eye,
@@ -56,10 +54,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   onOpenProfile,
   onOpenStudentProfile,
 }) => {
-  // Mode: 'class' (классный чат) | 'global' (общешкольный)
-  const [activeTab, setActiveTab] = useState<'class' | 'global'>('class');
-  // В чате класса смена класса СТРОГО ЗАПРЕЩЕНА — комната привязана к классу ученика
-  const classRoom = cls || '8А';
+  const classRoom = cls;
 
   // Firebase Chat States
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -125,7 +120,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   };
 
   // Firebase Realtime subscription for active room
-  const currentRoomKey = activeTab === 'global' ? 'global' : classRoom;
+  const currentRoomKey = 'global';
 
   useEffect(() => {
     setLoading(true);
@@ -162,7 +157,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     return () => {
       if (unsubscribe) unsubscribe();
     };
-  }, [activeTab, classRoom, currentRoomKey, soundProfile, vibro]);
+  }, [soundProfile, vibro]);
 
   // Подгружаем публичные профили авторов сообщений (для бейджиков и быстрого перехода в профиль)
   useEffect(() => {
@@ -290,78 +285,29 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
 
   return (
     <div className="card screen-enter flex flex-col h-[calc(100vh-140px)] min-h-[520px] max-h-[780px]">
-      {/* Top Navigation Mode Tabs */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/8 rounded-2xl border border-white/10 mb-2 shrink-0">
-        <button
-          type="button"
-          onClick={() => setActiveTab('class')}
-          className={`py-2 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all whitespace-nowrap overflow-hidden ${
-            activeTab === 'class'
-              ? 'bg-cyan-500 text-slate-950 shadow-md scale-[1.01]'
-              : 'text-white/80 hover:bg-white/10'
-          }`}
-        >
-          <GraduationCap className="w-4 h-4 shrink-0" />
-          <span className="truncate">Чат Класса ({classRoom})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('global')}
-          className={`py-2 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all whitespace-nowrap overflow-hidden ${
-            activeTab === 'global'
-              ? 'bg-amber-500 text-slate-950 shadow-md scale-[1.01]'
-              : 'text-white/80 hover:bg-white/10'
-          }`}
-        >
-          <Users className="w-4 h-4 shrink-0" />
-          <span className="truncate">Вся Школа АСОШ №2</span>
-        </button>
-      </div>
-
-      {/* Room Subheader */}
       <div className="flex items-center justify-between pb-2 border-b border-white/12 gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-lg shrink-0">
-            {activeTab === 'class' ? '🎒' : '🏫'}
+            🏫
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="text-xs font-black text-white truncate">
-                {activeTab === 'class'
-                  ? `Чат ${classRoom} класса`
-                  : 'Общешкольный чат АСОШ №2'}
+                Общешкольный чат АСОШ №2
               </span>
             </div>
 
             <div className="flex items-center gap-1.5 text-[10px] text-white/60">
-              {activeTab === 'class' ? (
-                <span className="text-amber-300 font-bold flex items-center gap-1 truncate">
-                  <Lock className="w-2.5 h-2.5 text-amber-400 shrink-0" />
-                  <span>Приватный чат класса • Смена запрещена</span>
-                </span>
-              ) : (
                 <span className="text-emerald-400 font-bold flex items-center gap-1 truncate">
                   <Radio className="w-2.5 h-2.5 text-emerald-400 animate-pulse shrink-0" />
-                  <span>🇷🇺 Чат школы в РФ • Без VPN 100%</span>
+                  <span>Сообщения видны всем, включая гостей</span>
                 </span>
-              )}
             </div>
           </div>
         </div>
 
-        {/* Room actions: Class locked indicator */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {activeTab === 'class' && (
-            <div
-              className="bg-amber-500/15 border border-amber-400/40 rounded-xl px-2.5 py-1 text-xs font-black text-amber-300 flex items-center gap-1.5 shadow-sm !m-0 !w-auto cursor-default select-none"
-              title="Смена класса в чате запрещена. Чат строго привязан к вашему классу."
-            >
-              <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>{classRoom}</span>
-            </div>
-          )}
 
           {localStorage.getItem('asosh_dev_unlocked') === 'true' && (
             <button
@@ -435,21 +381,19 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           <div className="flex flex-col items-center justify-center h-full text-white/60 space-y-2 py-12">
             <RefreshCw className="w-7 h-7 animate-spin text-amber-400" />
             <span className="text-xs font-bold text-cyan-200">
-              Подключение к комнате {activeTab === 'class' ? classRoom : 'Вся Школа'}...
+              Подключение к комнате школы...
             </span>
           </div>
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center py-12 px-4 bg-white/4 rounded-2xl border border-dashed border-white/12">
             <div className="text-4xl mb-2 animate-bounce">
-              {activeTab === 'class' ? '🎒' : '🏫'}
+              🏫
             </div>
             <b className="text-sm text-cyan-200">
-              {activeTab === 'class'
-                ? `Чат ${classRoom} класса пуст`
-                : 'Общешкольный чат готов к общению!'}
+              Пока нет сообщений
             </b>
             <p className="text-xs text-white/60 max-w-xs mt-1">
-              Напишите первое сообщение своим одноклассникам!
+            Начни разговор со школой!
             </p>
           </div>
         ) : (
@@ -497,7 +441,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
                     id: msg.userId || `chat_${senderHandle}`,
                     username: senderHandle,
                     fullName: msg.fullName || senderHandle,
-                    className: msg.className || (activeTab === 'class' ? classRoom : ''),
+                    className: msg.className || '',
                     avatar: msg.avatar || '🎒',
                     avatarType: 'emoji',
                     status: '',
@@ -696,7 +640,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           type="text"
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
-          placeholder={`Сообщение в чат (${activeTab === 'class' ? `${classRoom} класс` : 'Вся Школа'})...`}
+              placeholder="Сообщение для всей школы…"
           maxLength={400}
           className="flex-1 min-w-0 bg-white/8 border border-white/15 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400 transition-colors placeholder-white/40 shadow-inner !m-0 !w-auto"
         />
@@ -822,7 +766,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
                   <span>Где хранятся сообщения</span>
                 </div>
                 <p>
-                  Сообщения чата хранятся в облачной базе Firebase (сервис Google), а не только на телефоне. Их видят ученики, у которых открыт этот чат.
+                  Сообщения чата хранятся в облачной базе Firebase (сервис Google), а не только на телефоне. Их видят все участники, включая гостей.
                   Не пиши в чат номер телефона, адрес и пароли.
                 </p>
                 <a
@@ -848,10 +792,10 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
               <div className="space-y-2">
                 <div className="font-bold text-white flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Изоляция комнат:</span>
+                  <span>Кто видит сообщения?</span>
                 </div>
                 <p className="text-white/70 pl-5">
-                  В приложении чат класса открывается только по коду, который выдаёт классный руководитель.
+                  Общий чат доступен всем, включая гостей. Не публикуй личные данные.
                 </p>
               </div>
 

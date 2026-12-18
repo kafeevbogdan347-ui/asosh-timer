@@ -266,7 +266,7 @@ const ParentDiary: React.FC<DiaryScreenProps> = ({ account, posts, today, onShow
   const [children, setChildren] = useState<ChildLink[] | null>(null);
   const [sel, setSel] = useState<string>('');
   const [grades, setGrades] = useState<Grade[]>([]);
-  const [homework, setHomework] = useState<ClassHomework[]>([]);
+  const [shared, setShared] = useState<{cls: string; items: ClassHomework[]}>();
   const [adding, setAdding] = useState(false);
   const [code, setCode] = useState('');
   const [tab, setTab] = useState<'grades' | 'hw' | 'sched' | 'news'>('sched');
@@ -296,7 +296,7 @@ const ParentDiary: React.FC<DiaryScreenProps> = ({ account, posts, today, onShow
       },
       () => setDenied(true)
     );
-    const b = subscribeClassHomework(child.cls, setHomework);
+    const b = subscribeClassHomework(child.cls, items => setShared({cls: child.cls, items}));
     const c = subscribeClassReplacements(child.cls, setReplacements);
     return () => {
       a();
@@ -316,7 +316,7 @@ const ParentDiary: React.FC<DiaryScreenProps> = ({ account, posts, today, onShow
   const schedBells = bellsFor(childShift, schedDay);
   const todayLessons = child && !isDayOffDate(today) ? classDay(child.cls, today, changes, replacements) : [];
   const todayBells = bellsFor(childShift, DAYS[(today.getDay() + 6) % 7]);
-  const hw = [...homework]
+  const hw = [...(shared && shared.cls === child?.cls ? shared.items : [])]
     .filter((h) => !h.forDate || h.forDate >= todayKey)
     .sort((a, b) => Number(!!b.teacher) - Number(!!a.teacher) || b.created_at - a.created_at);
   const news = child ? postsFor(posts, false, child.cls).slice(0, 10) : [];
