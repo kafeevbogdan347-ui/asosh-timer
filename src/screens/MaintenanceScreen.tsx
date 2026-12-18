@@ -205,7 +205,7 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
             Весь локальный функционал (расписание, калькулятор, звонки, рюкзак, 11 игр и 60 тем) сохранён в полном объёме.
           </p>
           <p className="text-[10px] text-white/40 font-mono">
-            Контакты разработчика: kafeevbogdan347@gmail.com
+            АСОШ Таймер · Все права защищены
           </p>
         </div>
       </div>
