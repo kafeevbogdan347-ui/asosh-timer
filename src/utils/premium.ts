@@ -6,9 +6,8 @@ export const PREMIUM_FOREVER = 4102444800000;
 export const PREMIUM_DAY_MS = 86_400_000;
 export const PREMIUM_WEEK_MS = 7 * PREMIUM_DAY_MS;
 
-// Текст про оплату: куда переводить по СБП (дал Богдан).
-export const PREMIUM_PAYMENT_PHONE = '+7 900 060 47 63';
-export const PREMIUM_PAYMENT_TEXT = `Переведи 10 ₽ по СБП на номер ${PREMIUM_PAYMENT_PHONE} (Т-Банк). В комментарии к переводу вставь свой ID — кнопка «Скопировать мой ID» ниже.`;
+// Never embed personal payment details in the client.
+export const PREMIUM_PAYMENT_TEXT = 'Оплата по номеру телефона через СБП временно недоступна. Не отправляйте деньги по старым реквизитам.';
 
 // Темы только для премиума. Без премиума выбранная VIP-тема показывается как «Тёмная».
 export const VIP_THEME_IDS: string[] = [
