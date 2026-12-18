@@ -19,6 +19,9 @@ export const UPDATES_URL = 'https://kafeevbogdan347-ui.github.io/asosh-timer-sit
 export const updatesLink = (version: string) => `${UPDATES_URL}#${version.replace('.', '-')}`;
 
 export const WHATS_NEW: WhatsNewRelease[] = [
+  { version: 'v17.27', date: '18 декабря 2026', items: [
+    { icon: '⏱️', title: 'Секрет таймера', text: 'У цифр таймера появилась пасхалка. Чтобы открыть подробности, нажми на заголовок или значок таймера.' },
+  ] },
   { version: 'v17.26', date: '18 декабря 2026', items: [
     { icon: '🎨', title: 'Тема «АСОШ Таймер»', text: 'Открой «Оформление» → «Новые» и выбери карточку с часами и №2. Тема бесплатная. Твой прежний выбор сохранится, пока ты сам его не изменишь.' },
     { icon: '🔔', title: 'Текущий урок сразу видно', text: 'В новой теме бирюзовая полоса отмечает текущий урок, а время до звонка выделено на сине-фиолетовой карточке.' },
