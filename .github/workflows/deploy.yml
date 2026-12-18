@@ -11,8 +11,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -44,18 +42,20 @@ jobs:
           APP_ENV: ${{ secrets.APP_ENV }}
           CLASS_CODES: ${{ secrets.CLASS_CODES }}
           FIREBASE_ENV: ${{ secrets.FIREBASE_ENV }}
-      - name: Check DEV_PASSWORD
-        run: |
-          # Без DEV_PASSWORD в сборке работает запасной отпечаток пароля из кода — это слабое место
-          if ! grep -q '^DEV_PASSWORD=.' .env; then echo "::warning::DEV_PASSWORD не задан в секретах: пароль разработчика проверяется по запасному отпечатку из кода. Добавьте DEV_PASSWORD в APP_ENV."; fi
       - run: npm run build
         env:
+          ASOSH_RELEASE: '1'
           BASE_PATH: /${{ github.event.repository.name }}/
+      - if: always()
+        run: rm -f .env
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     needs: build
     runs-on: ubuntu-latest
     environment:

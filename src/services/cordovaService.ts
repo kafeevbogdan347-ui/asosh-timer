@@ -181,7 +181,7 @@ export function getCordovaConfigXml(): string {
     </description>
 
     <!-- Автор и контактная информация (author) -->
-    <author email="kafeevbogdan347@gmail.com" href="https://asosh2.ru">
+    <author href="https://asosh2.ru">
         Команда разработчиков АСОШ №2
     </author>
 

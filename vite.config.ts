@@ -1,3 +1,4 @@
+import { shield } from './scripts/shield';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { createHash, pbkdf2Sync, randomBytes } from 'crypto';
@@ -90,7 +91,8 @@ export default defineConfig(({ mode }) => {
   return {
     // На GitHub Pages приложение открывается в подпапке /asosh-timer/
     base: env.BASE_PATH || '/',
-    plugins: [react(), tailwindcss(), presentationPlugin(), versionPlugin(), siteConfigPlugin((env.VITE_FIREBASE_DATABASE_URL || '').trim())],
+    esbuild: { legalComments: 'inline' },
+    plugins: [shield(env), react(), tailwindcss(), presentationPlugin(), versionPlugin(), siteConfigPlugin((env.VITE_FIREBASE_DATABASE_URL || '').trim())],
     define: {
       __CLASS_CODE_HASHES__: JSON.stringify(classCodeHashes),
       __DEV_PASSWORD_HASH__: JSON.stringify(devPassword ? slowHash(devPassword) : ''),
@@ -99,6 +101,9 @@ export default defineConfig(({ mode }) => {
       // Раньше сюда подставлялся VITE_GEMINI_API_KEY, и ключ был виден в коде сайта и APK.
     },
     build: {
+      sourcemap: false,
+      minify: 'esbuild', // Includes lexical identifier mangling, without renaming public properties.
+      cssMinify: 'esbuild',
       rollupOptions: {
         // Вторая страница — сайт выдачи премиума (/premium/), с теми же настройками Firebase из секретов
         input: {
@@ -115,7 +120,7 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: 3000,
-      allowedHosts: true,
+      allowedHosts: [],
       hmr: process.env.DISABLE_HMR !== 'true',
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
