@@ -112,7 +112,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
   const timer = (big: boolean) =>
     timerStyle === 'circle' && !big ? (
       <div
-        onClick={tapDigits} style={{ touchAction: 'manipulation', userSelect: 'none', cursor: 'pointer' }} className={`w-48 h-48 rounded-full mx-auto my-4 grid place-items-center relative transition-all duration-300 ${pulse}`}
+        onClick={tapDigits} className={`touch-manipulation select-none cursor-pointer w-48 h-48 rounded-full mx-auto my-4 grid place-items-center relative transition-all duration-300 ${pulse}`}
         style={{
           background: `conic-gradient(${color.ring} ${percent * 3.6}deg, rgba(255, 255, 255, 0.15) 0deg)`,
           boxShadow: 'inset 0 0 0 6px rgba(255, 255, 255, 0.18), var(--sh)',
