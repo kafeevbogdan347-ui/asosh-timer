@@ -1,4 +1,5 @@
 export type ThemeType =
+  | 'asosh'
   | 'dark'
   | 'light'
   | 'ps'

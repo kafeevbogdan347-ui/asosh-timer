@@ -36,7 +36,7 @@ export const LiveLessonCard: React.FC<LiveLessonCardProps> = ({ title, lessons, 
 
   return (
     <div
-      className={`p-3 rounded-2xl border space-y-1.5 ${active ? 'bg-cyan-500/10 border-cyan-400/40' : 'bg-white/5 border-white/10'} ${onOpen ? 'cursor-pointer' : ''}`}
+      className={`live-lesson p-3 rounded-2xl border space-y-1.5 ${active ? 'bg-cyan-500/10 border-cyan-400/40' : 'bg-white/5 border-white/10'} ${onOpen ? 'cursor-pointer' : ''}`}
       onClick={onOpen}
     >
       <div className="flex items-center justify-between gap-2">

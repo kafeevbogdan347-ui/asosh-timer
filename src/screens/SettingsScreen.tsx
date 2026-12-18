@@ -702,6 +702,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               (t) => !query || `${t.name} ${t.desc} ${t.fx ?? ''}`.toLowerCase().includes(query)
             );
             if (!list.length) return null;
+            list.sort((a, b) => Number(b.id === 'asosh') - Number(a.id === 'asosh'));
             return (
               <div key={group} className="space-y-2 pt-1">
                 <div className={`text-[11px] font-black uppercase tracking-wider ${group === 'vip' ? 'text-yellow-200' : 'text-white/60'}`}>
@@ -752,7 +753,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                               fontFamily: t.preview.font,
                             }}
                           >
-                            <span className="text-[13px] font-bold leading-none">Аа 7А</span>
+                            {t.id === 'asosh' ? (
+                              <div className="flex items-center gap-1.5">
+                                <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
+                                  <circle cx="14" cy="14" r="11" fill="none" stroke="#9584ff" strokeWidth="3" />
+                                  <circle cx="14" cy="14" r="11" fill="none" stroke="#50e6f5" strokeWidth="3" strokeDasharray="46 70" strokeLinecap="round" transform="rotate(-90 14 14)" />
+                                  <path d="M14 7v7l5 3" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" />
+                                </svg>
+                                <b className="text-xs">№2</b>
+                              </div>
+                            ) : <span className="text-[13px] font-bold leading-none">Аа 7А</span>}
                             <span
                               className="self-start text-[9px] font-bold px-1.5 py-0.5"
                               style={{ background: t.preview.accent, color: t.light ? '#fff' : '#000', borderRadius: t.preview.radius / 2 }}

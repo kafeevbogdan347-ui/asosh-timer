@@ -53,6 +53,29 @@ const gradText = (g: string, anim = true) =>
   `background: ${g}; background-size: 200% auto; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;${anim ? ' animation: vipGoldText 7s linear infinite;' : ''}`;
 
 export const PACKS: PackTheme[] = [
+  {
+    id: 'asosh', name: 'АСОШ Таймер',
+    desc: 'Фирменная тема школы №2. Ночное небо, бирюзовые часы и лиловый свет.',
+    base: '#081229',
+    bg: 'radial-gradient(ellipse at 5% 0%, #12456b 0%, transparent 52%), radial-gradient(ellipse at 100% 80%, #302563 0%, transparent 54%), #081229',
+    card: 'rgba(13,30,62,.91)', line: 'rgba(151,204,255,.23)',
+    txt: '#f4f9ff', muted: '#b4c9e6', accent: '#50e6f5',
+    btn: 'linear-gradient(115deg,#69f0ef,#75b8ff)', btnInk: '#061731',
+    radius: 22, btnRadius: 28, num: 'circle',
+    extra: `
+& .card { box-shadow: inset 0 1px 0 #ffffff12, 0 8px 26px #020b202e; }
+& .live-lesson { background: linear-gradient(115deg,#103e5b,#192d5a 65%,#302661); border-color:#68eaff65; box-shadow:inset 0 1px #ffffff20; }
+& .live-lesson .tabular-nums { font-variant-numeric:tabular-nums; text-shadow:0 0 16px #47e5ff55; }
+& .lesson.current { background:linear-gradient(100deg,#14516a99,#25489942); box-shadow:inset 4px 0 var(--accent); border-radius:16px; }
+& .nav-bar { background:#091932f5; box-shadow:0 6px 26px #03092166,inset 0 1px #ffffff14; }
+& .nav-bar button.active { background:linear-gradient(135deg,#29cfee30,#7584ff26); box-shadow:inset 0 0 0 1px #70dcff47; }
+& .btn:not(.darkBtn) { box-shadow:inset 0 1px #ffffff70,0 4px 14px #0f8fc32b; }
+& :is(button,a,input,select,textarea):focus-visible { outline:2px solid #8ceeff; outline-offset:3px; }
+@media (prefers-reduced-motion:no-preference) {
+  & :is(.btn,.nav-bar button):enabled { transition:scale .22s cubic-bezier(.2,1.55,.4,1),box-shadow .2s; }
+  & :is(.btn,.nav-bar button):enabled:active { scale:.97; }
+}`,
+  },
   // ======================= ТЁМНЫЕ =======================
   {
     id: 'autumn',
