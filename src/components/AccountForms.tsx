@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Account, ChildLink, loginAccount, registerAccount } from '../services/accounts';
-import { checkClassCode } from '../data/classCodes';
+import { CLASS_LIST } from '../data/classCodes';
 import { ALL_SUBJECTS } from '../data/schoolSchedule';
 import { checkRealName } from '../utils/realName';
 import { getLocalTeacher } from '../services/teacher';
@@ -31,7 +31,7 @@ const Field: React.FC<{ id: string; label: string; hint?: string; children: Reac
 );
 
 const ROLES: { mode: Mode; icon: string; title: string; sub: string }[] = [
-  { mode: 'student', icon: '🎒', title: 'Я ученик', sub: 'Логин и пароль, код класса' },
+  { mode: 'student', icon: '🎒', title: 'Я ученик', sub: 'Выбери класс, придумай логин и пароль' },
   { mode: 'teacher', icon: '👩‍🏫', title: 'Я учитель', sub: 'Журнал и оценки, нужен код учителя' },
   { mode: 'parent', icon: '👨‍👩‍👧', title: 'Я родитель', sub: 'Оценки и домашка ребёнка, нужен его код' },
   { mode: 'login', icon: '🔑', title: 'У меня есть аккаунт', sub: 'Войти по логину и паролю' },
@@ -46,6 +46,7 @@ export const AccountForms: React.FC<Props> = ({ onDone, onSkip, startMode = 'cho
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [code, setCode] = useState('');
+  const [studentClass, setStudentClass] = useState('');
   const [subjects, setSubjects] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -70,9 +71,8 @@ export const AccountForms: React.FC<Props> = ({ onDone, onSkip, startMode = 'cho
       if (mode === 'student') {
         const nameCheck = checkRealName(first, last);
         if ('error' in nameCheck) return setError(nameCheck.error);
-        const cc = await checkClassCode(code);
-        if (cc.status !== 'ok') return setError(cc.status === 'error' ? 'Не получилось проверить код' : 'Неверный код класса. Его даёт классный руководитель');
-        const res = await registerAccount({ role: 'student', login, password, name: nameCheck.shortName, cls: cc.info.className });
+        if (!CLASS_LIST.some(c => c.className === studentClass)) return setError('Выбери свой класс');
+        const res = await registerAccount({ role: 'student', login, password, name: nameCheck.shortName, cls: studentClass });
         if ('error' in res) return setError(res.error);
         const result = { account: res.account, parentCode: res.parentCode, fullName: `${first.trim()} ${last.trim()}` };
         setDone(result);
@@ -220,15 +220,20 @@ export const AccountForms: React.FC<Props> = ({ onDone, onSkip, startMode = 'cho
         </div>
       </Field>
 
-      {mode !== 'login' && (
+      {mode === 'student' && (
+        <Field id="acc-class" label="Твой класс">
+          <select id="acc-class" className="w-full" value={studentClass} onChange={e => setStudentClass(e.target.value)} required>
+            <option value="">Выбери класс</option>
+            {CLASS_LIST.map(({className}) => <option key={className} value={className}>{className}</option>)}
+          </select>
+        </Field>
+      )}
+      {(mode === 'teacher' || mode === 'parent') && (
         <Field
           id="acc-code"
-          label={mode === 'student' ? 'Код класса' : mode === 'teacher' ? 'Код учителя' : 'Код ребёнка'}
+          label={mode === 'teacher' ? 'Код учителя' : 'Код ребёнка'}
           hint={
-            mode === 'student'
-              ? 'Даёт классный руководитель, например 7А-123456'
-              : mode === 'teacher'
-                ? getLocalTeacher()
+            mode === 'teacher' ? getLocalTeacher()
                   ? 'Вы уже вошли кодом на этом телефоне — код можно не вводить'
                   : 'Одноразовый, выдаёт администратор приложения'
                 : 'Ребёнок найдёт его у себя: «📒 Дневник» → «Код для родителей»'
@@ -241,7 +246,7 @@ export const AccountForms: React.FC<Props> = ({ onDone, onSkip, startMode = 'cho
             autoComplete="off"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder={mode === 'student' ? '7А-123456' : mode === 'teacher' ? 'ABCD-EFGH-JKLM' : 'K7QM-2XPA'}
+            placeholder={mode === 'teacher' ? 'ABCD-EFGH-JKLM' : 'K7QM-2XPA'}
             className="w-full font-mono uppercase"
           />
         </Field>

@@ -35,13 +35,8 @@ export const GLOBAL_CHAT_PATH = 'asosh_timer';
 // «Самоуничтожение»: через 5 минут сообщение скрывается у всех, а устройство автора ещё и стирает его из базы
 export const SELF_DESTRUCT_MS = 5 * 60 * 1000;
 
-export function getChatRoomPath(room: string = 'global') {
-  if (!room || room === 'all' || room === 'global' || room === 'school') {
-    return GLOBAL_CHAT_PATH;
-  }
-  // Sanitize room key for Firebase RTDB: e.g. "8А" -> "room_8a", "11Б" -> "room_11b"
-  const clean = encodeURIComponent(room.replace(/\s+/g, '_').toLowerCase());
-  return `asosh_rooms/${clean}`;
+export function getChatRoomPath(_room = 'global') {
+  return GLOBAL_CHAT_PATH;
 }
 
 export function getActiveFirebaseConfig() {
@@ -180,7 +175,7 @@ export async function sendFirebaseMessage(
         userId: finalUserId,
         avatar: finalAvatar,
         content: trimmedContent,
-        room: room,
+      room: 'global',
         isIncognito,
         isSelfDestruct,
         created_at: new Date().toISOString(),
@@ -228,7 +223,7 @@ export function subscribeToFirebaseMessages(
   const knownMessages = new Map<string, ChatMessage>();
 
   // Последние сообщения храним на устройстве: без интернета чат показывает их, а не пустую комнату
-  const cacheKey = `asosh_chat_cache_${room}`;
+  const cacheKey = 'asosh_chat_cache_global';
   try {
     const cached = JSON.parse(localStorage.getItem(cacheKey) || '[]') as ChatMessage[];
     cached.forEach((m) => knownMessages.set(String(m.id), m));

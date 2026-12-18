@@ -84,7 +84,6 @@ import { GpaCalculatorScreen } from './screens/GpaCalculatorScreen';
 import { PortfolioScreen } from './screens/PortfolioScreen';
 import { FocusAudioScreen } from './screens/FocusAudioScreen';
 import { ChatScreen } from './screens/ChatScreen';
-import { isClassUnlocked, saveClassUnlocked } from './data/classCodes';
 import { Account, getLocalAccount, logoutAccount, moveStudentToClass, verifyAccountSession, subscribeMyChildren, ensureMyRosterEntry } from './services/accounts';
 import type { AccountDone } from './components/AccountForms';
 import { AccountForms } from './components/AccountForms';
@@ -164,6 +163,46 @@ function syncBackgroundLayer(body: HTMLElement) {
   body.style.transition = '';
 }
 
+const timerUrl = 'https://kafeevbogdan347-ui.github.io/asosh-timer/';
+const invitation = `Ребята, в АСОШ Таймер теперь можно зайти без кода! Выберите наш класс, чтобы посмотреть домашку, расписание и сколько осталось до звонка. Чат теперь общий для всей школы 👇\n${timerUrl}`;
+
+function SchoolNotice({onClose}: {onClose: () => void}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [status, setStatus] = useState('');
+  useEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(invitation);
+    } catch {
+      field.current?.focus();
+      field.current?.select();
+      try {
+        if (!document.execCommand('copy')) throw new Error();
+      } catch {
+        setStatus('Текст выделен. Выбери «Скопировать» в меню.');
+        return;
+      }
+    }
+    setStatus('Готово! Сообщение и ссылка скопированы.');
+  }
+  return <dialog ref={dialog} onCancel={onClose} aria-labelledby="school-news"
+    className="m-auto w-11/12 max-w-md rounded-3xl bg-slate-900 p-5 text-white backdrop:bg-black/70">
+    <h2 id="school-news" className="text-xl font-black text-cyan-300">Кодов класса официально больше не существует!</h2>
+    <p className="my-3 text-sm">Поделись этим сообщением в чате своего класса, чтобы больше учеников пользовались АСОШ Таймером.</p>
+    <textarea ref={field} aria-label="Сообщение для класса" readOnly rows={8} value={invitation}
+      className="w-full rounded-xl bg-slate-800 text-white p-3 text-sm select-text" />
+    <a className="block my-2 text-cyan-300 underline break-all text-sm" href={timerUrl}>{timerUrl}</a>
+    <button className="btn w-full justify-center bg-cyan-400 text-slate-950" onClick={copy}>Скопировать сообщение и ссылку</button>
+    <p role="status" className="text-sm text-cyan-200 my-2">{status}</p>
+    <button className="btn darkBtn w-full justify-center" onClick={onClose}>Продолжить</button>
+  </dialog>;
+}
+
 export default function App() {
   // 1. Initial State from unified Account Vault (guarantees account NEVER resets on refresh or update)
   const [accountVault, setAccountVault] = useState<AccountVault>(() => loadAccountVault());
@@ -171,7 +210,7 @@ export default function App() {
   const [cls, setCls] = useState<string>(() => accountVault.cls);
   // Гость выбирает класс без кода; чат и отправка замен/ДЗ классу — только после ввода кода
   const [isGuest, setIsGuest] = useState<boolean>(() => localStorage.getItem('asosh_guest') === '1');
-  const [classVerified, setClassVerified] = useState<boolean>(() => !!accountVault.cls && isClassUnlocked(accountVault.cls));
+  const [noticeClosed, setNoticeClosed] = useState(false);
   // Режим учителя: имя хранится на телефоне, а права на публикации проверяет база
   const [teacher, setTeacher] = useState<TeacherInfo | null>(getLocalTeacher);
   // Аккаунт по логину и паролю (ученик, учитель или родитель); без него приложение работает как раньше
@@ -1004,15 +1043,20 @@ export default function App() {
 
   // Общие замены и домашка класса из Firebase
   const [classReplacements, setClassReplacements] = useState<ClassReplacement[]>([]);
-  const [classHomework, setClassHomework] = useState<ClassHomework[]>([]);
+  const [sharedHw, setSharedHw] = useState<{cls: string; items: ClassHomework[]}>({cls:'', items:[]});
+  const classHomework = sharedHw.cls === cls ? sharedHw.items : [];
   useEffect(() => {
     // Сменили класс — замены и ДЗ прошлого класса не должны мелькать в расписании
     setClassReplacements([]);
-    setClassHomework([]);
+    setSharedHw({cls, items: []});
     if (!registered || !cls) return;
     const unsubR = subscribeClassReplacements(cls, setClassReplacements);
-    const unsubH = subscribeClassHomework(cls, setClassHomework);
+    let active = true;
+    const unsubH = subscribeClassHomework(cls, items => {
+      if (active) setSharedHw({cls, items});
+    });
     return () => {
+      active = false;
       unsubR();
       unsubH();
     };
@@ -1220,7 +1264,6 @@ export default function App() {
 
   // Что знает Асошик: класс, время, уроки на сегодня и завтра, домашка. Имя ученика не передаём.
   // Действия Асошика в приложении. Права те же, что и без Асошика:
-  // классу — только с кодом класса или учителю, объявления — только учителю, и всегда после подтверждения
   const makeAgentHandlers = (confirm: (text: string) => Promise<boolean>): AgentHandlers => {
     const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
     const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -1359,7 +1402,7 @@ export default function App() {
           .filter(Boolean) as Extract<AssistantWidget, { kind: 'day_plan' }>['lessons'];
 
         const urgentHw = [
-          ...homeworkList.filter((h) => !h.done).map((h) => `${h.sub}: ${h.text}`),
+          ...homeworkList.filter((h) => h.cls === cls && !h.done).map((h) => `${h.sub}: ${h.text}`),
           ...classHomework.filter((h) => !h.forDate || h.forDate >= todayDateKey).map((h) => `${h.sub}: ${h.text}`),
         ].slice(0, 5);
 
@@ -1556,7 +1599,7 @@ export default function App() {
       return list.length ? list.join('; ') : 'уроков нет';
     };
     const hw = [
-      ...homeworkList.filter((h) => !h.done).map((h) => `${h.sub}: ${h.text}${h.dueDate ? ` (к ${h.dueDate})` : ''}`),
+      ...homeworkList.filter((h) => h.cls === cls && !h.done).map((h) => `${h.sub}: ${h.text}${h.dueDate ? ` (к ${h.dueDate})` : ''}`),
       ...classHomework.filter((h) => !h.forDate || h.forDate >= todayDateKey).map((h) => `${h.sub}: ${h.text}${h.forDate ? ` (к ${h.forDate})` : ''}`),
     ]
       .slice(0, 12)
@@ -1992,10 +2035,6 @@ export default function App() {
       setAccountVault(saveAccountVault({ cls: accCls, studentName: res.fullName || acc.name, registered: true }));
       localStorage.setItem('asosh_class_v105', accCls);
       localStorage.setItem('class', accCls);
-      if (acc.role === 'student') {
-        saveClassUnlocked(accCls);
-        setClassVerified(true);
-      }
     }
     if (acc.role === 'parent') {
       showToast(`Здравствуйте, ${acc.name}!`);
@@ -2152,13 +2191,6 @@ export default function App() {
       moveStudentToClass(account, selected).then((ok) => ok && setAccount({ ...account, cls: selected }));
     }
     setCls(selected);
-    const unlocked = isClassUnlocked(selected);
-    setClassVerified(unlocked);
-    // Гость ввёл код класса — он больше не гость: открываются онлайн, чат и рейтинг
-    if (unlocked && isGuest) {
-      setIsGuest(false);
-      localStorage.removeItem('asosh_guest');
-    }
     const autoShift = shiftForClass(selected);
     if (autoShift) {
       setShift(autoShift);
@@ -2475,7 +2507,10 @@ export default function App() {
       />
 
       {/* School Calculator Modal */}
-      {registered && currentScreen === "main" && !whatsNewOpen && !isPinLocked && <AsoshTour key={account?.uid || studentName} profile={account?.uid || studentName} />}
+      {registered && currentScreen === homeScreen && !whatsNewOpen && !isPinLocked && (
+        noticeClosed ? currentScreen === 'main' && <AsoshTour key={account?.uid || studentName} profile={account?.uid || studentName} />
+          : <SchoolNotice onClose={() => setNoticeClosed(true)} />
+      )}
       {whatsNewOpen && registered && !isPinLocked && <WhatsNewModal onClose={closeWhatsNew} />}
       <CalcModal
         isOpen={isCalcOpen}
@@ -2659,12 +2694,6 @@ export default function App() {
             lang={lang}
             timeStr={timeStr}
             dayName={currentDayName}
-            isGuest={isGuest || isTeacher}
-            onEnterAsGuest={() => {
-              setIsGuest(true);
-              localStorage.setItem('asosh_guest', '1');
-              showToast('Выбери класс — код не нужен 👀');
-            }}
             teacherName={teacher?.name ?? null}
             onTeacher={() => setCurrentScreen('teacher')}
           />
@@ -2797,6 +2826,7 @@ export default function App() {
 
         {currentScreen === 'homework' && (
           <HomeworkScreen
+            key={cls}
             onAskAsoshik={askAsoshik}
             cls={cls}
             homeworkList={homeworkList}
@@ -2963,23 +2993,7 @@ export default function App() {
           />
         )}
 
-        {currentScreen === 'chat' && !classVerified && (
-          <div className="card screen-enter max-w-lg mx-auto text-center space-y-3 py-8">
-            <div className="text-5xl">🔒</div>
-            <h2 className="text-xl font-black text-cyan-300">Чат класса — только по коду</h2>
-            <p className="text-sm text-white/70">
-              {isGuest ? 'Ты вошёл как гость. ' : ''}Чтобы писать в чат {cls}, введи код класса — его даёт классный руководитель.
-            </p>
-            <button type="button" className="btn green w-full justify-center" onClick={() => setCurrentScreen('select')}>
-              Ввести код класса
-            </button>
-            <button type="button" className="btn darkBtn w-full justify-center" onClick={() => setCurrentScreen('main')}>
-              На главную
-            </button>
-          </div>
-        )}
-
-        {currentScreen === 'chat' && classVerified && (
+        {currentScreen === 'chat' && (
           <ChatScreen
             cls={cls}
             lang={lang}

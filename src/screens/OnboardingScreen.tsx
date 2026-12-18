@@ -49,7 +49,6 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete, 
     });
   };
 
-  // Гость: без имени и без кода класса. Доступно всё, кроме чата класса
   const handleGuest = () => {
     onComplete({
       studentName: studentName.trim() || 'Гость',

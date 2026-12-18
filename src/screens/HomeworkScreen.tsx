@@ -26,7 +26,6 @@ interface HomeworkScreenProps {
   onShareHomework: (h: { sub: string; text: string; forDate?: string }) => Promise<ClassWriteResult>;
   onDeleteClassHomework: (id: string) => void;
   onShowToast: (msg: string) => void;
-  // Гость без кода класса не может делиться ДЗ с классом
   canShare: boolean;
   isTeacher?: boolean; // учитель задаёт ДЗ всему классу
   onAskAsoshik?: (text: string, photo?: string) => void;

@@ -4,7 +4,6 @@ import { createHash, pbkdf2Sync, randomBytes } from 'crypto';
 import path from 'path';
 import { readFileSync } from 'fs';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
-import { normalizeCode } from './src/utils/normalizeCode';
 import { buildPresentationHtml, buildPresentationMarkdown } from './src/data/presentationContent';
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
@@ -78,13 +77,6 @@ function siteConfigPlugin(dbUrl: string): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
-  // CLASS_CODES="5А:код,5Б:код,..." → в приложение попадают только отпечатки кодов
-  const classCodeHashes = (env.CLASS_CODES || '')
-    .split(',')
-    .map((pair) => pair.split(':').map((s) => s.trim()))
-    .filter(([className, code]) => className && code)
-    .map(([className, code]) => ({ className, hash: slowHash(normalizeCode(code)) }));
-
   const devPassword = (env.DEV_PASSWORD || '').trim();
 
   return {
@@ -92,7 +84,6 @@ export default defineConfig(({ mode }) => {
     base: env.BASE_PATH || '/',
     plugins: [react(), tailwindcss(), presentationPlugin(), versionPlugin(), siteConfigPlugin((env.VITE_FIREBASE_DATABASE_URL || '').trim())],
     define: {
-      __CLASS_CODE_HASHES__: JSON.stringify(classCodeHashes),
       __DEV_PASSWORD_HASH__: JSON.stringify(devPassword ? slowHash(devPassword) : ''),
       __KDF__: JSON.stringify({ salt: KDF_SALT, iter: KDF_ITER }),
       // Ключ ИИ (Gemini) в клиентскую сборку НЕ попадает: он живёт только на сервере (server.ts).
