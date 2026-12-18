@@ -18,6 +18,7 @@ interface AddUpdateScreenProps {
   onAddClassReplacement: (r: Pick<ClassReplacement, 'date' | 'num' | 'sub' | 'room'>) => Promise<ClassWriteResult>;
   onDeleteClassReplacement: (id: string) => void;
   today: Date;
+  initialScheduleEdit?: { day: string; date: string };
   lang: LanguageType;
   soundProfile: SoundProfileType;
   vibro: boolean;
@@ -42,6 +43,7 @@ export const AddUpdateScreen: React.FC<AddUpdateScreenProps> = ({
   onAddClassReplacement,
   onDeleteClassReplacement,
   today,
+  initialScheduleEdit,
   lang,
   soundProfile,
   vibro,
@@ -49,11 +51,11 @@ export const AddUpdateScreen: React.FC<AddUpdateScreenProps> = ({
   canShare,
   shift,
 }) => {
-  const [mode, setMode] = useState<'class' | 'me'>(canShare ? 'class' : 'me');
+  const [mode, setMode] = useState<'class' | 'me'>(canShare && !initialScheduleEdit ? 'class' : 'me');
   const todayKey = toDateKey(today);
   const tomorrowKey = toDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1));
-  const [date, setDate] = useState(todayKey);
-  const [day, setDay] = useState<string>(DAYS[0]);
+  const [date, setDate] = useState(initialScheduleEdit?.date ?? todayKey);
+  const [day, setDay] = useState<string>(initialScheduleEdit?.day ?? DAYS[0]);
   const [num, setNum] = useState(1);
   const [sub, setSub] = useState('');
   const [room, setRoom] = useState('');

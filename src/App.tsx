@@ -490,6 +490,10 @@ export default function App() {
   };
 
   const [selectedDaySchedule, setSelectedDaySchedule] = useState<string>(() => getTodayDayName());
+  const [scheduleEditStart, setScheduleEditStart] = useState<{ day: string; date: string }>();
+  useEffect(() => {
+    if (currentScreen !== 'updates') setScheduleEditStart(undefined);
+  }, [currentScreen]);
   const [isCalcOpen, setIsCalcOpen] = useState(false);
   const [isDevOpen, setIsDevOpen] = useState(false);
   // Достижение за открытие секретной панели
@@ -2747,7 +2751,10 @@ export default function App() {
             bells={getDayBells(selectedDaySchedule)}
             currentLessonIdx={selectedDaySchedule === currentDayName ? lessonStatus.currentIdx : -1}
             lang={lang}
-            onGoAddUpdates={() => setCurrentScreen('updates')}
+            onGoAddUpdates={() => {
+              setScheduleEditStart({ day: selectedDaySchedule, date: dateKeyForDay(selectedDaySchedule) });
+              setCurrentScreen('updates');
+            }}
             onShareWeek={handleShareWeek}
           />
         )}
@@ -2774,7 +2781,7 @@ export default function App() {
           />
         )}
 
-        {currentScreen === 'quarter' && <QuarterScreen lang={lang} />}
+        {currentScreen === 'quarter' && <QuarterScreen lang={lang} cls={cls} today={activeTime} />}
 
         {currentScreen === 'formulas' && <FormulasScreen lang={lang} onAskAsoshik={askAsoshik} />}
 
@@ -2883,6 +2890,7 @@ export default function App() {
 
         {currentScreen === 'updates' && (
           <AddUpdateScreen
+            initialScheduleEdit={scheduleEditStart}
             shift={shift}
             cls={cls}
             updates={lessonUpdates}

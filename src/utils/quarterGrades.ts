@@ -70,3 +70,35 @@ export function quarterSummary(grades: Grade[], q: QuarterRange): SubjectQuarter
     })
     .sort((a, b) => (a.predicted ?? 9) - (b.predicted ?? 9) || a.sub.localeCompare(b.sub, 'ru'));
 }
+
+// Не извлекаем цифры из десятичных чисел, слов или многозначных токенов.
+export function parseGoalGrades(input: string): number[] | null {
+  const tokens = input.trim().split(/\s+/).filter(Boolean);
+  return tokens.every((token) => /^[1-5]$/.test(token)) ? tokens.map(Number) : null;
+}
+
+// UTC используется только для арифметики календарных дат, не для часового пояса школы.
+export function quarterDayProgress(
+  start: string,
+  end: string,
+  today: string,
+  includesDay: (dateKey: string, mondayBasedWeekday: number) => boolean = () => true,
+) {
+  const dayMs = 86_400_000;
+  const endMs = Date.parse(end);
+  let totalDays = 0;
+  let passedDays = 0;
+  for (let ms = Date.parse(start); ms <= endMs; ms += dayMs) {
+    const date = new Date(ms);
+    const key = date.toISOString().slice(0, 10);
+    if (!includesDay(key, (date.getUTCDay() + 6) % 7)) continue;
+    totalDays++;
+    if (key <= today) passedDays++;
+  }
+  return {
+    totalDays,
+    passedDays,
+    percent: totalDays ? Math.round((passedDays / totalDays) * 100) : 0,
+    daysLeft: Math.max(0, Math.round((endMs - Date.parse(today)) / dayMs)),
+  };
+}

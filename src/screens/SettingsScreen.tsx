@@ -394,13 +394,22 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     { id: 'server', label: 'Для разработчиков', icon: '🛠️' },
   ];
 
-  // Helper to determine if section matches search
-  const isSectionVisible = (sectionId: SettingsSectionId, sectionKeywords: string) => {
-    if (activeSection !== 'all' && activeSection !== sectionId) return false;
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return sectionKeywords.toLowerCase().includes(q);
+  const query = searchQuery.trim().toLowerCase();
+  const keywords: Record<Exclude<SettingsSectionId, 'all'>, string> = {
+    themes: 'тема темы дизайн оформление цвет шрифты масштаб таймер помодоро цитата сплеши качество графики стекло liquid glass максимум ультра экономия',
+    sound: 'звук звонок аудио синтезатор колокольчик вибро отклик предупреждение уведомления напоминания утро домашка',
+    study: 'учёба смена расписание класс подгруппа звонки сокращенные уроки кабинеты',
+    privacy: 'приватность безопасность пин пароль политика конфиденциальности данные анти палево шпион скрыть оценки',
+    device: 'экран устройство мобильный пк планшет dynamic island fullscreen cordova apk язык language качество графики оптимизация экономия батарея максимум',
+    storage: 'память хранилище бэкап экспорт импорт кэш сброс json localstorage',
+    server: 'разработчик dev презентация слайды',
   };
+  const visibleSections = Object.fromEntries(
+    Object.entries(keywords).map(([id, terms]) => [
+      id,
+      (activeSection === 'all' || activeSection === id) && (!query || terms.includes(query)),
+    ])
+  );
 
   return (
     <div className="card screen-enter space-y-4 max-w-4xl mx-auto pb-12">
@@ -472,13 +481,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
       </div>
 
+      {query && !Object.values(visibleSections).some(Boolean) && (
+        <p role="status" className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center text-sm text-white/70">
+          Ничего не найдено
+        </p>
+      )}
+
       {/* ========================================================
           1. ВНЕШНИЙ ВИД И 60 ГРАФИЧЕСКИХ ТЕМ
       ======================================================== */}
-      {isSectionVisible(
-        'themes',
-        'темы дизайн оформление цвет шрифты масштаб таймер помодоро цитата сплеши качество графики стекло liquid glass максимум ультра экономия'
-      ) && (
+      {visibleSections.themes && (
         <div className="p-4 bg-white/6 rounded-3xl border border-white/12 space-y-3.5 shadow-md">
           <div className="flex items-center justify-between">
             <b className="text-sm text-cyan-200 flex items-center gap-2 font-black">
@@ -687,7 +699,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           {(themeFilter === 'all' ? (['vip', 'rest'] as const) : (['one'] as const)).map((group) => {
             const filter = THEME_FILTERS.find((f) => f.id === themeFilter) ?? THEME_FILTERS[0];
             const list = THEMES.filter((t) => (group === 'vip' ? t.vip : group === 'rest' ? !t.vip : filter.test(t))).filter(
-              (t) => !searchQuery.trim() || `${t.name} ${t.desc} ${t.fx ?? ''}`.toLowerCase().includes(searchQuery.toLowerCase())
+              (t) => !query || `${t.name} ${t.desc} ${t.fx ?? ''}`.toLowerCase().includes(query)
             );
             if (!list.length) return null;
             return (
@@ -927,10 +939,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       {/* ========================================================
           2. ЗВУКОВОЙ ДВИЖОК, ЗВОНКИ И ИНТЕРАКТИВНАЯ ЗВУКОВАЯ ЛАБОРАТОРИЯ
       ======================================================== */}
-      {isSectionVisible(
-        'sound',
-        'звук звонок аудио синтезатор колокольчик вибро отклик предупреждение уведомления напоминания утро домашка'
-      ) && (
+      {visibleSections.sound && (
         <div className="p-4 bg-white/6 rounded-3xl border border-white/12 space-y-3.5 shadow-md">
           <div className="flex items-center justify-between">
             <b className="text-sm text-cyan-200 flex items-center gap-2 font-black">
@@ -1187,10 +1196,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       {/* ========================================================
           4. УЧЁБА, ЗВОНКИ И УЧЕБНЫЙ ПРОЦЕСС
       ======================================================== */}
-      {isSectionVisible(
-        'study',
-        'учёба смена расписание класс подгруппа звонки сокращенные уроки кабинеты'
-      ) && (
+      {visibleSections.study && (
         <div className="p-4 bg-white/6 rounded-3xl border border-white/12 space-y-3.5 shadow-md">
           <div className="flex items-center justify-between">
             <b className="text-sm text-cyan-200 flex items-center gap-2 font-black">
@@ -1317,10 +1323,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       {/* ========================================================
           5. КОНФИДЕНЦИАЛЬНОСТЬ, PIN-КОД И 152-ФЗ РФ
       ======================================================== */}
-      {isSectionVisible(
-        'privacy',
-        'приватность безопасность пин пароль политика конфиденциальности данные анти палево шпион скрыть оценки'
-      ) && (
+      {visibleSections.privacy && (
         <div className="p-4 bg-gradient-to-br from-slate-900/90 via-indigo-950/40 to-slate-900/90 rounded-3xl border border-indigo-400/35 space-y-3.5 shadow-lg">
           <div className="flex items-center justify-between">
             <b className="text-sm text-indigo-200 flex items-center gap-2 font-black">
@@ -1475,10 +1478,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       {/* ========================================================
           6. ЭКРАН, УСТРОЙСТВО И СБОРКА ANDROID APK
       ======================================================== */}
-      {isSectionVisible(
-        'device',
-        'экран устройство мобильный пк планшет dynamic island fullscreen cordova apk язык language качество графики оптимизация экономия батарея максимум'
-      ) && (
+      {visibleSections.device && (
         <div className="p-4 bg-white/6 rounded-3xl border border-white/12 space-y-3.5 shadow-md">
           <div className="flex items-center justify-between">
             <b className="text-sm text-cyan-200 flex items-center gap-2 font-black">
@@ -1570,10 +1570,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       {/* ========================================================
           7. ПАМЯТЬ, ХРАНИЛИЩЕ И БЭКАП ДАННЫХ
       ======================================================== */}
-      {isSectionVisible(
-        'storage',
-        'память хранилище бэкап экспорт импорт кэш сброс json localstorage'
-      ) && (
+      {visibleSections.storage && (
         <div className="p-4 bg-white/6 rounded-3xl border border-white/12 space-y-3.5 shadow-md">
           <div className="flex items-center justify-between">
             <b className="text-sm text-cyan-200 flex items-center gap-2 font-black">
@@ -1697,10 +1694,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       {/* ========================================================
           8. СТАТУС СЕРВЕРОВ АСОШ №2, ПИНГ И DEV-ПАШЕЛЬ
       ======================================================== */}
-      {isSectionVisible(
-        'server',
-        'разработчик dev презентация слайды'
-      ) && (
+      {visibleSections.server && (
         <div className="p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950/40 rounded-3xl border border-emerald-400/40 space-y-3.5 shadow-md">
           <b className="text-sm text-white flex items-center gap-2 font-black">
             <Wrench className="w-4 h-4 text-cyan-400" />

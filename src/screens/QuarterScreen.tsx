@@ -1,53 +1,38 @@
 import React, { useState } from 'react';
 import { AppIcon } from '../components/AppIcon';
-import { SCHOOL_QUARTERS } from '../data/constants';
+import { DAYS, SCHOOL_QUARTERS, isHolidayDay } from '../data/constants';
+import { getLessonsForDate, hasOfficialSchedule } from '../data/schoolSchedule';
 import { LanguageType } from '../types';
-import { Calendar, Sparkles, Trophy, BookOpen } from 'lucide-react';
+import { quarterDayProgress, parseGoalGrades } from '../utils/quarterGrades';
+import { isWindow } from '../utils/lessonStatus';
+import { Sparkles, Trophy, BookOpen } from 'lucide-react';
 
 interface QuarterScreenProps {
   lang: LanguageType;
+  cls: string;
+  today: Date;
 }
 
-export const QuarterScreen: React.FC<QuarterScreenProps> = ({ lang }) => {
+export const QuarterScreen: React.FC<QuarterScreenProps> = ({ lang, cls, today }) => {
+  // App передаёт дату в часовом поясе школы, независимо от настроек устройства.
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
   const [activeQuarterIdx, setActiveQuarterIdx] = useState(() => {
-    const nowMs = Date.now();
-    const found = SCHOOL_QUARTERS.findIndex((q) => {
-      const s = new Date(`${q.start}T00:00:00`).getTime();
-      const e = new Date(`${q.end}T23:59:59`).getTime();
-      return nowMs >= s && nowMs <= e;
-    });
+    const found = SCHOOL_QUARTERS.findIndex((q) => todayKey >= q.start && todayKey <= q.end);
     return found >= 0 ? found : 0;
   });
-
-  // Quarter Target Goal Tracker State
   const [goalGrades, setGoalGrades] = useState('4 4 3 5 4');
   const [targetGoal, setTargetGoal] = useState<'4' | '5'>('5');
+  const grades = parseGoalGrades(goalGrades);
+  const usesSchoolSchedule = hasOfficialSchedule(cls);
 
-  // Compute live progress based on current date
-  const now = new Date();
-  const nowTime = now.getTime();
-
-  // Find which quarter is active today or default to 0
-  const qList = SCHOOL_QUARTERS.map((q, idx) => {
-    const sTime = new Date(`${q.start}T00:00:00`).getTime();
-    const eTime = new Date(`${q.end}T23:59:59`).getTime();
-    const totalDays = Math.max(1, Math.round((eTime - sTime) / (1000 * 60 * 60 * 24)));
-    let passedDays = Math.round((nowTime - sTime) / (1000 * 60 * 60 * 24));
-    passedDays = Math.max(0, Math.min(totalDays, passedDays));
-    const percent = Math.round((passedDays / totalDays) * 100);
-    const daysLeft = Math.max(0, Math.round((eTime - nowTime) / (1000 * 60 * 60 * 24)));
-    const isCurrent = nowTime >= sTime && nowTime <= eTime;
-
-    return {
-      ...q,
-      idx,
-      totalDays,
-      passedDays,
-      percent,
-      daysLeft,
-      isCurrent,
-    };
-  });
+  const qList = SCHOOL_QUARTERS.map((q) => ({
+    ...q,
+    ...quarterDayProgress(q.start, q.end, todayKey, usesSchoolSchedule
+      ? (dateKey, weekday) => !isHolidayDay(dateKey) && getLessonsForDate(cls, DAYS[weekday], dateKey).some((lesson) => !isWindow(lesson))
+      : undefined),
+    isCurrent: todayKey >= q.start && todayKey <= q.end,
+  }));
 
   const selectedQ = qList[activeQuarterIdx] || qList[0];
 
@@ -154,7 +139,7 @@ export const QuarterScreen: React.FC<QuarterScreenProps> = ({ lang }) => {
             <div className="text-2xl font-black text-emerald-300 font-mono">
               {selectedQ.passedDays} / {selectedQ.totalDays}
             </div>
-            <div className="text-xs text-white/80 font-bold">Учебных дней прошло</div>
+            <div className="text-xs text-white/80 font-bold">{usesSchoolSchedule ? 'Учебные дни по расписанию' : 'Календарные дни четверти'}</div>
           </div>
         </div>
       </div>
@@ -192,11 +177,14 @@ export const QuarterScreen: React.FC<QuarterScreenProps> = ({ lang }) => {
         </div>
 
         <div>
-          <label className="text-xs font-bold text-white/70 block mb-1">
+          <label htmlFor="quarter-goal-grades" className="text-xs font-bold text-white/70 block mb-1">
             Текущие оценки по спорному предмету (через пробел):
           </label>
           <input
             type="text"
+            id="quarter-goal-grades"
+            aria-invalid={grades === null}
+            aria-describedby={grades === null ? "quarter-goal-error" : undefined}
             value={goalGrades}
             onChange={(e) => setGoalGrades(e.target.value)}
             placeholder="Например: 5 4 3 4 5"
@@ -205,7 +193,14 @@ export const QuarterScreen: React.FC<QuarterScreenProps> = ({ lang }) => {
         </div>
 
         {(() => {
-          const numbers = (goalGrades.match(/[1-5]/g) || []).map(Number);
+          if (grades === null) {
+            return (
+              <p id="quarter-goal-error" role="status" className="p-3 rounded-xl bg-white/5 text-amber-200 text-xs">
+                Введите целые оценки от 1 до 5 через пробел.
+              </p>
+            );
+          }
+          const numbers = grades;
           if (numbers.length === 0) {
             return (
               <div className="p-3 rounded-xl bg-white/5 text-white/60 text-xs text-center">

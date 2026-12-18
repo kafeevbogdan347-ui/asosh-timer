@@ -135,10 +135,10 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
         ) : (
           <div className="text-center py-8 bg-white/5 rounded-2xl border border-white/10 p-4">
             <div className="text-3xl mb-2">📅</div>
-            <b className="text-cyan-300 block mb-1">Скоро будет расписание!</b>
+            <b className="text-cyan-300 block mb-1">Нет уроков</b>
             <p className="text-xs text-white/70 max-w-sm mx-auto mb-4">
               {onGoAddUpdates
-                ? `Для дня «${selectedDay}» ещё не внесены уроки. Вы можете добавить их прямо сейчас через кнопку ниже.`
+                ? `В расписании на день «${selectedDay}» нет уроков. При необходимости можно добавить личное изменение.`
                 : `Для дня «${selectedDay}» уроков нет.`}
             </p>
             {onGoAddUpdates && (
