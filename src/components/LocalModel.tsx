@@ -1,3 +1,4 @@
+import { builtinStudyDocuments } from '../data/builtinStudyBooks'
 import { calculate, topics } from '../services/localStudy'
 import { Send, BookOpen, X, Square } from 'lucide-react'
 import React,{useEffect,useRef,useState} from 'react'
@@ -8,7 +9,7 @@ export function bookGrade(name:string,fallback:number){
 }
 
 type Part={page:number,text:string}
-type Book={name:string,grade:number,parts:Part[]}
+type Book={name:string,grade:number,parts:Part[],builtIn?:true}
 export function splitPage(text:string,page:number){
   const clean=text.replace(/\s+/g,' ').trim()
   const parts:Part[]=[]
@@ -27,6 +28,13 @@ export function searchBooks(books:Book[],grade:number,q:string){
     return {...p,name:b.name,score}
   })).filter(h=>h.score>0).sort((a,b)=>b.score-a.score)
   return hits.slice(0,2)
+}
+
+const builtInBooks: Book[] = builtinStudyDocuments.map(({name,grade,text}) => ({
+  name, grade, parts: splitPage(text, 1), builtIn: true,
+}))
+export function booksForGrade(personal: Book[], grade: number): Book[] {
+  return [...personal, ...builtInBooks].filter(book => book.grade === grade)
 }
 
 const runtime='https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/lib/index.js'
@@ -175,7 +183,7 @@ export function LocalModel({Avatar,initial,connected,openOnline}:{
     setStatus(errors.join('\n')||'Книги сохранены. Выбери класс по номеру в имени файла.')
     setBusy(false)
   }
-  const current=books.filter(b=>b.grade===grade)
+  const current=booksForGrade(books,grade)
   function send(value:string){
     const text=value.trim()
     if(!text||busy)return
@@ -217,10 +225,12 @@ export function LocalModel({Avatar,initial,connected,openOnline}:{
     {panel?<div className="asoshik-list">
       <div className="flex items-center justify-between"><strong>{panel==='books'?'Учебники · '+grade+' класс':'Qwen 2.5 · 1.5B'}</strong><button className="asoshik-head-btn" aria-label="Вернуться в чат" onClick={()=>P(null)}><X size={18}/></button></div>
       {panel==='books'?<>
-        <p className="text-sm">Выбери PDF с текстом или TXT. Асошик сам найдёт отрывки при отправке вопроса. Для PDF сначала установи модель с модулем чтения.</p>
+        <p className="text-sm">Встроенные материалы 6 класса уже доступны. Свои PDF с текстом или TXT можно добавить ниже. Для PDF сначала установи модуль чтения.</p>
         <input type="file" multiple disabled={busy} accept=".pdf,.txt" aria-label="Добавить книги" className="w-full text-sm" onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(files.length)add(files)}}/>
         <p className="text-xs opacity-80">06_Математика.pdf попадёт в 6 класс. Без номера — в выбранный класс. Совпадающие имена заменяются.</p>
-        {current.map(b=><div key={b.name} className="text-sm break-words">{b.name} <button disabled={busy} className="underline" onClick={()=>{if(confirm('Удалить '+b.name+'?'))library(grade+'/'+b.name).then(setBooks).catch(fail)}}>Удалить</button></div>)}
+        {current.map(b=><div key={(b.builtIn?'builtin:':'personal:')+b.name} className="text-sm break-words">{b.name} {b.builtIn
+          ? <span className="text-xs text-cyan-200">· Встроено</span>
+          : <button disabled={busy} className="underline" onClick={()=>{if(confirm('Удалить '+b.name+'?'))library(grade+'/'+b.name).then(setBooks).catch(fail)}}>Удалить</button>}</div>)}
       </>:<>
         <p className="text-sm">Первый раз скачай модель по Wi-Fi. Затем нажимай «Запустить без сети». Нужны WebGPU и несколько ГБ свободного места. Очистка данных сайта удалит книги и модель.</p>
         {!ready&&!busy&&<><button className="asoshik-chip" onClick={()=>boot(false)}>Запустить без сети</button>
