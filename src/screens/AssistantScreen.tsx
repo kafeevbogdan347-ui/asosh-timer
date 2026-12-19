@@ -1,3 +1,5 @@
+import { LocalModel } from '../components/LocalModel';
+import { calculate, topics } from '../services/localStudy';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   Brain,
@@ -231,7 +233,8 @@ const renderText = (text: string) =>
       return <div key={i}>{renderInline(line)}</div>;
     });
 
-export const AssistantScreen: React.FC<AssistantScreenProps> = ({
+const OnlineAssistant: React.FC<AssistantScreenProps & {openLocal:()=>void}> = ({
+  openLocal,
   context,
   vibro,
   soundProfile = '1',
@@ -706,7 +709,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
 
   return (
     <div className="card screen-enter asoshik-screen asoshik-glass flex flex-col">
-      {/* Живая Liquid Glass шапка */}
+      <button className="asoshik-chip self-start" disabled={busy || listening || !!liveSession.current} onClick={openLocal}>Онлайн · Офлайн-модель и книги</button>
       <div className="asoshik-header">
         <AsoshikAvatar size={50} mood={currentMood} thinking={busy || liveState === 'connecting'} />
         <div className="flex-1 min-w-0">
@@ -1164,3 +1167,63 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
     </div>
   );
 };
+
+function LocalStudy({openOnline,connected,initial}:{openOnline:()=>void;connected:boolean;initial:string}){
+  const [grade,G]=useState(6)
+  const [q,Q]=useState(initial)
+  const [reply,R]=useState('')
+  const [subject,S]=useState(0)
+  const row=topics[grade-4]
+  function answer(){
+    const result=calculate(q)
+    if(result)return R(result)
+    const words=q.toLowerCase().replace(/ё/g,'е').match(/[а-яa-z]{3,}/g)?.filter(w=>!['что','как','такое','это','про','реши','объясни','мне','помоги','найти','для','или'].includes(w))||[]
+    const hits=topics.slice(1).flatMap((list,i)=>list.map((body,j)=>{
+      const [title]=body.split(' • ')
+      const score=words.reduce((v,w)=>{
+        const stem=w.slice(0,w.length>4?-1:undefined)
+        return v+(title.toLowerCase().includes(stem)?5:(topics[0][j]+' '+body).toLowerCase().replace(/ё/g,'е').includes(stem)?1:0)
+      },0)
+      return {score,grade:i+5,text:(i+5)+' кл. · '+topics[0][j]+'\n'+body}
+    })).filter(h=>h.score).sort((a,b)=>b.score-a.score||Math.abs(a.grade-grade)-Math.abs(b.grade-grade))
+    R(hits.length?'Похожие темы\n\n'+hits.slice(0,3).map(h=>h.text).join('\n\n'):'Такой темы пока нет. Введи название темы или числовой пример. Для задания по номеру нужен текст условия и онлайн-режим.')
+  }
+  return <section className="card screen-enter asoshik-screen asoshik-glass text-white" style={{overflowY:'auto',padding:16}}>
+    <div className="flex items-center justify-between gap-2"><strong>Асошик · Офлайн</strong>
+    <button className="asoshik-chip" disabled={!connected} onClick={openOnline}>{connected?'Перейти онлайн':'Нет сети'}</button></div>
+    <p className="text-sm my-3">Вопросы остаются здесь. Считаю по шагам и ищу темы в 70 карточках. Фото доступны онлайн.</p>
+    <div className="flex gap-2 flex-wrap">{topics.slice(1).map((_,i)=><button key={i} aria-label={i+5+' класс'} aria-pressed={grade===i+5} style={{background:grade===i+5?'#0369a1':'#172436',borderRadius:12,padding:'8px 11px'}} onClick={()=>{G(i+5);R('')}}>{i+5}</button>)}</div>
+    <form className="my-4 flex gap-2" onSubmit={e=>{e.preventDefault();answer()}}>
+      <input className="min-w-0 flex-1 rounded-xl bg-white/10 p-3" aria-label="Вопрос" placeholder="Вопрос или пример" maxLength={600} value={q} onChange={e=>{Q(e.target.value);R('')}}/>
+      <button disabled={!q.trim()} className="rounded-xl bg-sky-700 p-3">Разобрать</button>
+    </form>
+    <div className="flex flex-wrap gap-2">{['3/4 : 2/5','20% от 360','Приставки','Дубровский'].map(t=><button key={t} className="asoshik-chip" onClick={()=>{Q(t);R('')}}>{t}</button>)}</div>
+    <div role="status" className="whitespace-pre-wrap my-4" style={{overflowWrap:'anywhere'}}>{reply}</div>
+    <LocalModel grade={grade} q={q}/>
+    <strong>Справочник · {grade} класс</strong>
+    <div className="flex gap-2 flex-wrap my-3">{topics[0].map((t,i)=><button className="asoshik-chip" key={t} aria-pressed={subject===i} style={{background:i===subject?'#0369a1':undefined}} onClick={()=>S(i)}>{t}</button>)}</div>
+    <p className="rounded-2xl bg-white/10 p-4">{row[subject]}</p>
+    <p className="text-xs my-3">Темы распределены примерно. Для деления на дробь используй двоеточие или скобки.</p>
+  </section>
+}
+
+export const AssistantScreen: React.FC<AssistantScreenProps> = props=>{
+  const connected=useOnline()
+  const [local,setLocal]=useState(()=>{
+    try{return !connected||localStorage.getItem('asosh.study')==='local'}catch{return !connected}
+  })
+  const [seed,setSeed]=useState('')
+  function change(value:boolean){
+    try{localStorage.setItem('asosh.study',value?'local':'online')}catch{}
+    setLocal(value)
+  }
+  useEffect(()=>{
+    if(!connected)setLocal(true)
+    if((local||!connected)&&props.autoPrompt){
+      setSeed(props.autoPrompt.text)
+      props.onAutoPromptUsed?.()
+    }
+  },[connected,local,props.autoPrompt])
+  if(local||!connected)return <LocalStudy key={seed} initial={seed} connected={connected} openOnline={()=>{setSeed('');change(false)}}/>
+  return <OnlineAssistant {...props} openLocal={()=>change(true)}/>
+}
