@@ -1,5 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react'
 
+export function bookGrade(name:string,fallback:number){
+  const prefix=/^(0?[5-9]|1[01])[_ -]/.exec(name)
+  return prefix?Number(prefix[1]):fallback
+}
+
 type Part={page:number,text:string}
 type Book={name:string,grade:number,parts:Part[]}
 export function splitPage(text:string,page:number){
@@ -13,7 +18,7 @@ export function splitPage(text:string,page:number){
 }
 export function searchBooks(books:Book[],grade:number,q:string){
   const norm=(s:string)=>s.toLowerCase().replace(/ё/g,'е')
-  const terms=[...new Set(norm(q).match(/[а-яa-z]{3,}|\d+/g)||[])].filter(t=>!['как','что','такое','для','про','реши','объясни','номер','упр','задание'].includes(t))
+  const terms=[...new Set<string>(norm(q).match(/[а-яa-z]{3,}|\d+/g)||[])].filter(t=>!['как','что','такое','для','про','реши','объясни','номер','упр','задание'].includes(t))
   const hits=books.filter(b=>b.grade===grade).flatMap(b=>b.parts.map(p=>{
     const s=norm(p.text)
     const score=terms.reduce((n,t)=>n+(s.includes(t.length>5?t.slice(0,-2):t)?1:0),0)
@@ -133,10 +138,10 @@ export function LocalModel({grade,q}:{grade:number,q:string}){
       try{
         const parts=await read(f)
         if(!parts.length)throw Error('Нет текста. Для сканов нужно распознавание.')
-        setBooks(await library({name:f.name,grade,parts}))
+        setBooks(await library({name:f.name,grade:bookGrade(f.name,grade),parts}))
       }catch(e){errors.push(f.name+' — '+String(e))}
     }
-    setStatus(errors.join('\n')||'Текст сохранён на устройстве.')
+    setStatus(errors.join('\n')||'Книги сохранены. Выбери класс по номеру в имени файла.')
     setBusy(false)
   }
   function ask(generate:boolean){
@@ -155,7 +160,7 @@ export function LocalModel({grade,q}:{grade:number,q:string}){
     <fieldset disabled={busy} className="flex flex-wrap gap-2 min-w-0">
       {!ready&&<><button className="asoshik-chip" onClick={()=>boot(true)}>Скачать модель и PDF-модуль</button>
       <button className="asoshik-chip" onClick={()=>boot(false)}>Запустить без сети</button></>}
-      <label className="block w-full text-sm">Добавить книги в {grade} класс · PDF с текстом или TXT. Одинаковые имена заменяются.
+      <label className="block w-full text-sm">Импорт из папки «Асошик — учебники» · PDF с текстом или TXT. Имя 06_Математика.pdf задаёт класс. Без номера — {grade} класс. Одинаковые имена в классе заменяются.
         <input className="block w-full my-2" type="file" multiple accept=".pdf,.txt" onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(files.length)add(files)}}/>
       </label>
       {current.map(b=><div key={b.name} className="w-full break-words text-sm">{b.name} <button className="underline" onClick={()=>{if(confirm('Удалить текст '+b.name+'?'))library(grade+'/'+b.name).then(setBooks).catch(fail)}}>Удалить</button></div>)}
