@@ -1,3 +1,4 @@
+import { DEFAULT_PUBLIC_API, resolveAssistantEndpoint } from '../src/services/assistantEndpoint.ts';
 // Защита сервера Асошика (v16.30.2). Запуск: npm test
 import { readFileSync } from 'node:fs';
 import { sanitizeSvg, isAllowedOrigin, rateLimit, resetRateLimits, clampStreamBody, ALLOWED_TOOLS, SERVER_GUARD, bearerToken, cleanLangName, dayKeyEkb, dailyAllow, resetDaily, fetchUserStatus, isPremiumNow, DAILY_LIMIT_FREE, DAILY_LIMIT_PREMIUM } from '../serverSecurity.ts';
@@ -43,6 +44,16 @@ ok('svg: не svg → null', sanitizeSvg('просто текст', 1, 1) === nu
 // --- Сайты, с которых можно обращаться ---
 ok('origin: github pages', isAllowedOrigin('https://kafeevbogdan347-ui.github.io', ''));
 ok('origin: capacitor', isAllowedOrigin('capacitor://localhost', ''));
+ok('origin: ASOSH Electron', isAllowedOrigin('app://asosh', ''));
+ok('origin: чужая оболочка нельзя', !isAllowedOrigin('app://other', ''));
+ok('origin: похожий Electron адрес нельзя', !isAllowedOrigin('app://asosh.example', ''));
+ok('origin: непрозрачный origin нельзя', !isAllowedOrigin('null', ''));
+const locate = (url) => new URL(url);
+ok('endpoint: Mac использует сервер', resolveAssistantEndpoint(locate('app://asosh/index.html')) === DEFAULT_PUBLIC_API);
+ok('endpoint: другая оболочка не получает адрес', resolveAssistantEndpoint(locate('app://other/index.html')) === '');
+ok('endpoint: dev сохраняет локальный API', resolveAssistantEndpoint(locate('http://localhost:3000')) === '');
+ok('endpoint: сайт сохраняет адрес API', resolveAssistantEndpoint(locate('https://kafeevbogdan347-ui.github.io/asosh-timer/')) === DEFAULT_PUBLIC_API);
+ok('endpoint: явный сервер имеет приоритет', resolveAssistantEndpoint(locate('app://asosh/index.html'), ' https://school.example/ ') === 'https://school.example');
 ok('origin: чужой сайт нельзя', !isAllowedOrigin('https://evil.example', ''));
 ok('origin: похожий адрес нельзя', !isAllowedOrigin('https://kafeevbogdan347-ui.github.io.evil.example', ''));
 ok('origin: пусто нельзя', !isAllowedOrigin('', ''));

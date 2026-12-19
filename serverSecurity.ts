@@ -5,11 +5,12 @@ import { createHash } from 'node:crypto';
 
 // ---------- Откуда можно обращаться (CORS и WebSocket) ----------
 
-// Сайт на GitHub Pages, оболочка APK (Capacitor) и локальная разработка.
+// Сайт на GitHub Pages, оболочки Electron/Capacitor и локальная разработка.
 // Свои адреса можно добавить в ASSISTANT_ALLOWED_ORIGINS через запятую.
 const BUILTIN_ORIGINS = [
   'https://kafeevbogdan347-ui.github.io',
   'capacitor://localhost',
+  'app://asosh',
   'https://localhost',
   'http://localhost',
   'http://localhost:3000',

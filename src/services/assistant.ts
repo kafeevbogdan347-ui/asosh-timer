@@ -1,5 +1,6 @@
 // Асошик 2.0 — потоковый школьный помощник на Gemini с гибридным роутингом моделей,
 // памятью диалога, проверкой фото тетрадей и интерактивными виджетами в чате.
+import { DEFAULT_PUBLIC_API, resolveAssistantEndpoint } from './assistantEndpoint';
 import { setGeminiVoiceReady } from './voiceGemini';
 import { authJsonHeaders } from './assistantAuth';
 import { forgetFacts, HISTORY_FOR_MODEL, memoryEnabled, memoryPromptBlock, rememberFact } from './assistantStore';
@@ -322,20 +323,10 @@ let serverAvailable = true;
 
 export const assistantAvailable = () => serverAvailable;
 
-const DEFAULT_PUBLIC_API = 'https://asosh-timer.ai.studio';
+
 
 function resolveAssistantBase(): string {
-  const custom = (import.meta.env.VITE_ASSISTANT_API_URL || '').trim().replace(/\/+$/, '');
-  if (custom) return custom;
-  if (typeof window === 'undefined') return '';
-  const { protocol, hostname, port } = window.location;
-  if (protocol === 'file:' || protocol === 'capacitor:' || hostname.endsWith('github.io')) {
-    return DEFAULT_PUBLIC_API;
-  }
-  if ((hostname === 'localhost' || hostname === '127.0.0.1') && !port) {
-    return DEFAULT_PUBLIC_API;
-  }
-  return '';
+  return resolveAssistantEndpoint(typeof window === 'undefined' ? undefined : window.location, import.meta.env.VITE_ASSISTANT_API_URL);
 }
 
 function assistantApiUrl(path: string, forceRemote = false): string {

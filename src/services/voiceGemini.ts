@@ -3,11 +3,12 @@
 // 2) Живой голосовой разговор в реальном времени (Gemini Live API по WebSocket)
 // 3) Распознавание речи с микрофона (/api/assistant/stt) + запасной голос устройства при отсутствии сети
 
+import { DEFAULT_PUBLIC_API, resolveAssistantEndpoint } from './assistantEndpoint';
 import { assistantIdToken, authJsonHeaders } from './assistantAuth';
 
 const MAX_RECORD_SEC = 30;
 const TARGET_RATE = 16000;
-const DEFAULT_PUBLIC_API = 'https://asosh-timer.ai.studio';
+
 
 export type GeminiVoiceName = 'Puck' | 'Kore' | 'Zephyr' | 'Charon' | 'Fenrir';
 
@@ -40,17 +41,7 @@ export function setPreferredVoice(v: GeminiVoiceName): void {
 }
 
 function resolveApiBase(): string {
-  const custom = (import.meta.env.VITE_ASSISTANT_API_URL || '').trim().replace(/\/+$/, '');
-  if (custom) return custom;
-  if (typeof window === 'undefined') return '';
-  const { protocol, hostname, port } = window.location;
-  if (protocol === 'file:' || protocol === 'capacitor:' || hostname.endsWith('github.io')) {
-    return DEFAULT_PUBLIC_API;
-  }
-  if ((hostname === 'localhost' || hostname === '127.0.0.1') && !port) {
-    return DEFAULT_PUBLIC_API;
-  }
-  return '';
+  return resolveAssistantEndpoint(typeof window === 'undefined' ? undefined : window.location, import.meta.env.VITE_ASSISTANT_API_URL);
 }
 
 function voiceApiUrl(path: string, forceRemote = false): string {
