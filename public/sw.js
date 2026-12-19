@@ -1,7 +1,7 @@
 // Service Worker для АСОШ №2
 // Обеспечивает мгновенный запуск в Android APK (MConvertor) и оффлайн-доступ
 
-const CACHE_NAME = 'asosh2-apk-cache-v5';
+const CACHE_NAME = 'asosh2-apk-cache-v6';
 // Пути считаются от папки, где лежит sw.js (на GitHub Pages это /asosh-timer/)
 const BASE = new URL('./', self.location).pathname;
 const ASSETS_TO_CACHE = [BASE, BASE + 'index.html', BASE + 'manifest.json', BASE + 'icon.svg'];
@@ -9,7 +9,17 @@ const ASSETS_TO_CACHE = [BASE, BASE + 'index.html', BASE + 'manifest.json', BASE
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE).catch(() => {
+      return (async () => {
+        const html = await fetch(BASE + 'index.html', {cache:'no-store'});
+        if (!html.ok) throw Error('index');
+        const source = await html.clone().text();
+        const urls = [...source.matchAll(/(?:src|href)=["']([^"']+\.(?:js|css))["']/g)]
+          .map(m => new URL(m[1],html.url)).filter(u=>u.origin===self.location.origin);
+        await Promise.all(urls.map(u=>cache.add(u.href)));
+        await cache.put(BASE+'index.html',html.clone());
+        await cache.put(BASE,html);
+        await Promise.allSettled(ASSETS_TO_CACHE.slice(2).map(u=>cache.add(u)));
+      })().catch(() => {
         // Продолжаем даже если отдельные файлы недоступны при первой установке
       });
     })
@@ -21,7 +31,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key.startsWith('asosh2-apk-cache-') && key !== CACHE_NAME).map((key) => caches.delete(key))
       );
     })
   );
