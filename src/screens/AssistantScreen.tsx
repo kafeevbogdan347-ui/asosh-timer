@@ -1,3 +1,4 @@
+import { LocalModel } from '../components/LocalModel';
 import { calculate, topics } from '../services/localStudy';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import {
@@ -708,7 +709,7 @@ const OnlineAssistant: React.FC<AssistantScreenProps & {openLocal:()=>void}> = (
 
   return (
     <div className="card screen-enter asoshik-screen asoshik-glass flex flex-col">
-      <button className="asoshik-chip self-start" disabled={busy || listening || !!liveSession.current} onClick={openLocal}>Онлайн · Перейти в офлайн-справочник</button>
+      <button className="asoshik-chip self-start" disabled={busy || listening || !!liveSession.current} onClick={openLocal}>Онлайн · Офлайн-модель и книги</button>
       <div className="asoshik-header">
         <AsoshikAvatar size={50} mood={currentMood} thinking={busy || liveState === 'connecting'} />
         <div className="flex-1 min-w-0">
@@ -1193,11 +1194,12 @@ function LocalStudy({openOnline,connected,initial}:{openOnline:()=>void;connecte
     <p className="text-sm my-3">Вопросы остаются здесь. Считаю по шагам и ищу темы в 70 карточках. Фото доступны онлайн.</p>
     <div className="flex gap-2 flex-wrap">{topics.slice(1).map((_,i)=><button key={i} aria-label={i+5+' класс'} aria-pressed={grade===i+5} style={{background:grade===i+5?'#0369a1':'#172436',borderRadius:12,padding:'8px 11px'}} onClick={()=>{G(i+5);R('')}}>{i+5}</button>)}</div>
     <form className="my-4 flex gap-2" onSubmit={e=>{e.preventDefault();answer()}}>
-      <input className="min-w-0 flex-1 rounded-xl bg-white/10 p-3" aria-label="Вопрос" placeholder="Пример или тема" maxLength={240} value={q} onChange={e=>{Q(e.target.value);R('')}}/>
+      <input className="min-w-0 flex-1 rounded-xl bg-white/10 p-3" aria-label="Вопрос" placeholder="Вопрос или пример" maxLength={600} value={q} onChange={e=>{Q(e.target.value);R('')}}/>
       <button disabled={!q.trim()} className="rounded-xl bg-sky-700 p-3">Разобрать</button>
     </form>
     <div className="flex flex-wrap gap-2">{['3/4 : 2/5','20% от 360','Приставки','Дубровский'].map(t=><button key={t} className="asoshik-chip" onClick={()=>{Q(t);R('')}}>{t}</button>)}</div>
     <div role="status" className="whitespace-pre-wrap my-4" style={{overflowWrap:'anywhere'}}>{reply}</div>
+    <LocalModel grade={grade} q={q}/>
     <strong>Справочник · {grade} класс</strong>
     <div className="flex gap-2 flex-wrap my-3">{topics[0].map((t,i)=><button className="asoshik-chip" key={t} aria-pressed={subject===i} style={{background:i===subject?'#0369a1':undefined}} onClick={()=>S(i)}>{t}</button>)}</div>
     <p className="rounded-2xl bg-white/10 p-4">{row[subject]}</p>
