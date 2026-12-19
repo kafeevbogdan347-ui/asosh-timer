@@ -1,4 +1,3 @@
-import { tapDigits } from '../utils/timerTap';
 import React, { useState } from 'react';
 import { isApkUpdate } from '../components/UpdateRequired';
 import { Account } from '../services/accounts';
@@ -215,7 +214,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({
       >
         <div>
           <div className="text-xs font-bold text-white/80">{bellInfo.title}</div>
-          <div onClick={tapDigits} style={{ touchAction: 'manipulation', userSelect: 'none', cursor: 'pointer' }} className="text-2xl font-black text-cyan-300 font-mono tracking-wider">
+          <div className="text-2xl font-black text-cyan-300 font-mono tracking-wider">
             {bellInfo.timeText}
           </div>
         </div>

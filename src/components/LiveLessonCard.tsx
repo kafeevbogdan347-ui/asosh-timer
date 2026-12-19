@@ -1,4 +1,3 @@
-import { tapDigits } from '../utils/timerTap';
 import React, { useEffect, useState } from 'react';
 import { BELL_SHIFT_SEC } from '../data/constants';
 import { schoolNow } from '../utils/schoolTime';
@@ -58,7 +57,7 @@ export const LiveLessonCard: React.FC<LiveLessonCardProps> = ({ title, lessons, 
               )}
               {st.type === 'lesson' && <div className="text-[11px] text-white/65 truncate">Потом: {st.nextText.replace('🔄 ', '')}</div>}
             </div>
-            <div onClick={tapDigits} style={{ touchAction: 'manipulation', userSelect: 'none', cursor: 'pointer' }} className="text-2xl font-black tabular-nums text-cyan-200 shrink-0">{fmt(st.remainSec)}</div>
+            <div className="text-2xl font-black tabular-nums text-cyan-200 shrink-0">{fmt(st.remainSec)}</div>
           </div>
           <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
             <div className="h-full bg-cyan-400/80" style={{ width: `${percent}%` }} />
