@@ -20,6 +20,9 @@ export const UPDATES_URL = 'https://kafeevbogdan347-ui.github.io/asosh-timer-sit
 export const updatesLink = (version: string) => `${UPDATES_URL}#${version.replace('.', '-')}`;
 
 export const WHATS_NEW: WhatsNewRelease[] = [
+  { version: 'v17.30', date: '23 декабря 2026', items: [
+    { icon: '✨', title: 'Парад сплешей', text: 'Добавлено 144 случайных фраз про игры, цифровой цирк, космос, океан, науку и технологии. Ищи их возле логотипа на главном экране.' },
+  ] },
   { version: 'v17.29', date: '19 декабря 2026', items: [
     { icon: '💬', title: 'Асошик без интернета', text: 'Открой Асошика и нажми «Перейти в офлайн-чат». Пиши примеры и вопросы в одно поле. Для подробных ответов выбери «Модель» и скачай Qwen по Wi-Fi. Нужна поддержка WebGPU.' },
     { icon: '📚', title: 'Свои учебники', text: 'Выбери класс и открой «Книги». Добавь PDF с текстом или TXT. Асошик будет искать отрывки на устройстве.' },
