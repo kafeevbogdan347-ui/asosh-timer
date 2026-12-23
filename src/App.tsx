@@ -1841,13 +1841,9 @@ export default function App() {
       eveningBackpackRemindedRef.current = false;
     }
 
-    // Auto-collapse games if lesson started
-    if (lessonStatus.type === 'lesson' && currentScreen === 'games') {
-      setCurrentScreen('today');
-      showToast('Начался урок! Игры свернуты.');
-    }
+    // Звонки и напоминания не меняют текущий экран.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lessonStatus.remainSec, lessonStatus.type, lessonStatus.nextText, lessonStatus.nowText, periodKey, currentScreen, settings.warn2, settings.lessonEndWarn, settings.bellNotifications, settings.soundProfile, settings.vibro, activeTime]);
+  }, [lessonStatus.remainSec, lessonStatus.type, lessonStatus.nextText, lessonStatus.nowText, periodKey, settings.warn2, settings.lessonEndWarn, settings.bellNotifications, settings.soundProfile, settings.vibro, activeTime]);
 
   // Bell widget text & icon
   // «04:05», а больше часа — «1:15:00» (раньше было «75:00»)
